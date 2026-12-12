@@ -1,0 +1,832 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NETRA | Entity Explorer</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .entity-page {
+            padding: 30px;
+        }
+
+        .entity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 28px;
+        }
+
+        .entity-header h1 {
+            font-size: 28px;
+            margin: 8px 0;
+        }
+
+        .entity-header p,
+        .entity-stat p {
+            color: #9baac1;
+        }
+
+        .entity-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .entity-stat {
+            padding: 23px;
+            border-radius: 12px;
+            background: #151d2d;
+            border: 1px solid #26334a;
+        }
+
+        .entity-stat h3 {
+            font-size: 13px;
+            color: #9baac1;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+        }
+
+        .entity-stat p {
+            font-size: 30px;
+            font-weight: bold;
+            color: #38bdf8;
+        }
+
+        .entity-panel {
+            padding: 24px;
+            background: #151d2d;
+            border: 1px solid #26334a;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .entity-panel-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 22px;
+        }
+
+        .entity-panel-heading h2 {
+            font-size: 18px;
+            margin-bottom: 6px;
+        }
+
+        .entity-panel-heading p {
+            color: #9baac1;
+            font-size: 13px;
+        }
+
+        .entity-controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        #entitySearch,
+        #entityTypeFilter {
+            padding: 13px 16px;
+            border-radius: 8px;
+            border: 1px solid #34435c;
+            background: #0d1524;
+            color: white;
+            font-size: 14px;
+            outline: none;
+        }
+
+        #entitySearch {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        #entityTypeFilter {
+            min-width: 180px;
+            cursor: pointer;
+        }
+
+        #entitySearch:focus,
+        #entityTypeFilter:focus {
+            border-color: #38bdf8;
+        }
+
+        #entityTypeFilter option {
+            background: #0d1524;
+            color: white;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border: 1px solid #26334a;
+            border-radius: 10px;
+        }
+
+        .entity-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            min-width: 1050px;
+        }
+
+        .entity-table th,
+        .entity-table td {
+            padding: 16px;
+            border-bottom: 1px solid #26334a;
+        }
+
+        .entity-table th {
+            color: #9baac1;
+            font-size: 12px;
+            text-transform: uppercase;
+            background: #111a2a;
+        }
+
+        .entity-table td {
+            color: #e2e8f0;
+            font-size: 14px;
+        }
+
+        .entity-table tbody tr:hover {
+            background: #1c2940;
+        }
+
+        .entity-type {
+            display: inline-block;
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .individual-type {
+            background: #203653;
+            color: #7dd3fc;
+        }
+
+        .organization-type {
+            background: #3b2d5c;
+            color: #c4b5fd;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 7px;
+            align-items: center;
+        }
+
+        .action-buttons form {
+            margin: 0;
+        }
+
+        .action-btn {
+            display: inline-block;
+            padding: 8px 11px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .view-btn {
+            background: #1e3a8a;
+            color: #bfdbfe;
+            border: 1px solid #2563eb;
+        }
+
+        .edit-btn {
+            background: #164e63;
+            color: #a5f3fc;
+            border: 1px solid #0e7490;
+        }
+
+        .delete-btn {
+            background: #7f1d1d;
+            color: #fecaca;
+            border: 1px solid #991b1b;
+        }
+
+        .action-btn:hover {
+            opacity: 0.8;
+        }
+
+        #noResults {
+            display: none;
+            padding: 25px;
+            text-align: center;
+            color: #9baac1;
+        }
+
+        .back-link {
+            color: #38bdf8;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .record-count {
+            color: #9baac1;
+            font-size: 13px;
+            margin-top: 16px;
+        }
+
+        .connection-badge {
+            display: inline-block;
+            min-width: 30px;
+            text-align: center;
+            padding: 5px 9px;
+            background: #203653;
+            color: #7dd3fc;
+            border-radius: 15px;
+            font-weight: bold;
+        }
+
+        /* DETAILS MODAL */
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.75);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .details-modal {
+            width: 100%;
+            max-width: 550px;
+            background: #151d2d;
+            border: 1px solid #34435c;
+            border-radius: 14px;
+            padding: 25px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+        }
+
+        .modal-header h2 {
+            color: #38bdf8;
+            font-size: 20px;
+        }
+
+        .close-modal {
+            background: transparent;
+            color: #cbd5e1;
+            border: none;
+            font-size: 26px;
+            cursor: pointer;
+        }
+
+        .detail-item {
+            padding: 13px 0;
+            border-bottom: 1px solid #26334a;
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            display: block;
+            color: #94a3b8;
+            font-size: 12px;
+            margin-bottom: 7px;
+            text-transform: uppercase;
+        }
+
+        .detail-value {
+            color: #e2e8f0;
+            font-size: 15px;
+            overflow-wrap: anywhere;
+        }
+
+        .modal-footer {
+            margin-top: 22px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .modal-close-btn {
+            padding: 10px 18px;
+            background: #0284c7;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 700px) {
+            .entity-page {
+                padding: 16px;
+            }
+
+            .entity-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .entity-panel {
+                padding: 16px;
+            }
+
+            .entity-controls {
+                flex-direction: column;
+            }
+
+            #entitySearch,
+            #entityTypeFilter {
+                max-width: 100%;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">N</div>
+            <div>
+                <h2>NETRA</h2>
+                <span>INTELLIGENCE PLATFORM</span>
+            </div>
+        </div>
+
+        <p class="menu-title">MAIN MENU</p>
+
+        <nav>
+            <a href="/">▦ Dashboard</a>
+            <a href="/network">◎ Network Visualization</a>
+            <a class="active" href="/entities">♙ Entity Explorer</a>
+            <a href="/relationships">⇄ Relationship Explorer</a>
+            <a href="/analytics">▥ Analytics Dashboard</a>
+            <a href="/ai-analysis">✧ AI Analysis</a>
+            <a href="/import">⇧ Data Import Center</a>
+            <a href="/reports">▤ Reports Center</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <span class="status-dot"></span>
+            SYSTEM ONLINE
+            <p>DATA ANALYSIS ENGINE</p>
+            <strong>Version 1.0.0</strong>
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">INTELLIGENCE /</span>
+                <strong>Entity Explorer</strong>
+            </div>
+
+            <div class="user-info">
+                <span>● System Active</span>
+                <div class="avatar">NA</div>
+            </div>
+        </header>
+
+        <div class="entity-page">
+
+            <!-- HEADER -->
+
+            <div class="entity-header">
+                <div>
+                    <p class="eyebrow">DATA MANAGEMENT</p>
+                    <h1>Entity Explorer</h1>
+                    <p>Explore and analyse registered demo entities in NETRA.</p>
+                </div>
+
+                <a href="/" class="back-link">
+                    ← Back to Dashboard
+                </a>
+            </div>
+
+            <!-- STATISTICS -->
+
+            <section class="entity-stats">
+
+                <div class="entity-stat">
+                    <h3>Total Entities</h3>
+                    <p>{{ entities|length }}</p>
+                </div>
+
+                <div class="entity-stat">
+                    <h3>Individuals</h3>
+                    <p>{{ individual_count }}</p>
+                </div>
+
+                <div class="entity-stat">
+                    <h3>Organizations</h3>
+                    <p>{{ organization_count }}</p>
+                </div>
+
+            </section>
+
+            <!-- ENTITY TABLE -->
+
+            <section class="entity-panel">
+
+                <div class="entity-panel-heading">
+
+                    <div>
+                        <h2>Registered Entities</h2>
+                        <p>Explore and manage database entity records.</p>
+                    </div>
+
+                    <span class="entity-type individual-type">
+                        DEMO DATA
+                    </span>
+
+                </div>
+
+                <!-- SEARCH AND FILTER -->
+
+                <div class="entity-controls">
+
+                    <input
+                        type="text"
+                        id="entitySearch"
+                        placeholder="Search by ID, name, type or description..."
+                        aria-label="Search entities"
+                    >
+
+                    <select id="entityTypeFilter"
+                            aria-label="Filter entity type">
+
+                        <option value="all">All Entity Types</option>
+                        <option value="individual">Individuals</option>
+                        <option value="organization">Organizations</option>
+
+                    </select>
+
+                </div>
+
+                <div class="table-container">
+
+                    <table class="entity-table" id="entityTable">
+
+                        <thead>
+                            <tr>
+                                <th>Entity ID</th>
+                                <th>Entity Name</th>
+                                <th>Entity Type</th>
+                                <th>Description</th>
+                                <th>Connections</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for entity in entities %}
+
+                            <tr class="entity-row"
+                                data-type="{{ entity['entity_type']|lower }}">
+
+                                <td>
+                                    #{{ entity['entity_id'] }}
+                                </td>
+
+                                <td>
+                                    <strong>
+                                        {{ entity['display_name'] }}
+                                    </strong>
+                                </td>
+
+                                <td>
+
+                                    {% if entity['entity_type']|lower == 'individual' %}
+
+                                    <span class="entity-type individual-type">
+                                        Individual
+                                    </span>
+
+                                    {% else %}
+
+                                    <span class="entity-type organization-type">
+                                        {{ entity['entity_type'] }}
+                                    </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+                                    {{ entity['description'] or 'No description' }}
+                                </td>
+
+                                <td>
+                                    <span class="connection-badge">
+                                        {{ entity['connection_count'] }}
+                                    </span>
+                                </td>
+
+                                <td>
+
+                                    <div class="action-buttons">
+
+                                        <button
+                                            type="button"
+                                            class="action-btn view-btn"
+                                            data-id="{{ entity['entity_id'] }}"
+                                            data-name="{{ entity['display_name']|e }}"
+                                            data-type="{{ entity['entity_type']|e }}"
+                                            data-description="{{ (entity['description'] or 'No description')|e }}"
+                                            data-connections="{{ entity['connection_count'] }}"
+                                            onclick="showEntityDetails(this)">
+                                            View
+                                        </button>
+
+                                        <a
+                                            href="{{ url_for('edit_entity', entity_id=entity['entity_id']) }}"
+                                            class="action-btn edit-btn">
+                                            Edit
+                                        </a>
+
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for('delete_entity', entity_id=entity['entity_id']) }}"
+                                            onsubmit="return confirm('Are you sure you want to delete this entity?');">
+
+                                            <button
+                                                type="submit"
+                                                class="action-btn delete-btn">
+                                                Delete
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                    <div id="noResults">
+                        No matching entities found.
+                    </div>
+
+                </div>
+
+                <p class="record-count" id="recordCount">
+                    Total records: {{ entities|length }}
+                </p>
+
+            </section>
+
+        </div>
+
+        <!-- FOOTER -->
+
+        <footer>
+            <span>NETRA INTELLIGENCE PLATFORM © 2026</span>
+            <span>Fictional demonstration data only</span>
+        </footer>
+
+    </main>
+
+</div>
+
+<!-- ENTITY DETAILS MODAL -->
+
+<div class="modal-overlay"
+     id="entityModal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="entityModalTitle"
+     onclick="closeEntityModalOutside(event)">
+
+    <div class="details-modal">
+
+        <div class="modal-header">
+
+            <h2 id="entityModalTitle">
+                Entity Details
+            </h2>
+
+            <button type="button"
+                    class="close-modal"
+                    onclick="closeEntityDetails()"
+                    aria-label="Close">
+                &times;
+            </button>
+
+        </div>
+
+        <div class="detail-item">
+            <span class="detail-label">Entity ID</span>
+            <div class="detail-value" id="detailEntityId"></div>
+        </div>
+
+        <div class="detail-item">
+            <span class="detail-label">Entity Name</span>
+            <div class="detail-value" id="detailEntityName"></div>
+        </div>
+
+        <div class="detail-item">
+            <span class="detail-label">Entity Type</span>
+            <div class="detail-value" id="detailEntityType"></div>
+        </div>
+
+        <div class="detail-item">
+            <span class="detail-label">Description</span>
+            <div class="detail-value" id="detailEntityDescription"></div>
+        </div>
+
+        <div class="detail-item">
+            <span class="detail-label">Total Connections</span>
+            <div class="detail-value" id="detailEntityConnections"></div>
+        </div>
+
+        <div class="modal-footer">
+
+            <button type="button"
+                    class="modal-close-btn"
+                    onclick="closeEntityDetails()">
+                Close
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- JAVASCRIPT -->
+
+<script>
+
+    // SEARCH AND FILTER
+
+    const searchInput =
+        document.getElementById("entitySearch");
+
+    const typeFilter =
+        document.getElementById("entityTypeFilter");
+
+    const entityRows =
+        document.querySelectorAll(".entity-row");
+
+    const noResults =
+        document.getElementById("noResults");
+
+    const recordCount =
+        document.getElementById("recordCount");
+
+
+    function filterEntities() {
+
+        const searchValue =
+            searchInput.value.toLowerCase().trim();
+
+        const selectedType =
+            typeFilter.value.toLowerCase();
+
+        let visibleCount = 0;
+
+        entityRows.forEach(function(row) {
+
+            const rowText =
+                row.innerText.toLowerCase();
+
+            const rowType =
+                row.dataset.type.toLowerCase();
+
+            const matchesSearch =
+                rowText.includes(searchValue);
+
+            const matchesType =
+                selectedType === "all" ||
+                rowType === selectedType;
+
+            if (matchesSearch && matchesType) {
+
+                row.style.display = "";
+                visibleCount++;
+
+            } else {
+
+                row.style.display = "none";
+
+            }
+
+        });
+
+        noResults.style.display =
+            visibleCount === 0 && entityRows.length > 0
+                ? "block"
+                : "none";
+
+        recordCount.textContent =
+            "Showing " + visibleCount +
+            " of " + entityRows.length + " entities";
+
+    }
+
+
+    searchInput.addEventListener("input", filterEntities);
+
+    typeFilter.addEventListener("change", filterEntities);
+
+
+    // VIEW ENTITY DETAILS
+
+    function showEntityDetails(button) {
+
+        document.getElementById("detailEntityId").textContent =
+            button.dataset.id;
+
+        document.getElementById("detailEntityName").textContent =
+            button.dataset.name;
+
+        document.getElementById("detailEntityType").textContent =
+            button.dataset.type;
+
+        document.getElementById("detailEntityDescription").textContent =
+            button.dataset.description;
+
+        document.getElementById("detailEntityConnections").textContent =
+            button.dataset.connections;
+
+        document.getElementById("entityModal")
+            .classList.add("active");
+
+    }
+
+
+    // CLOSE MODAL
+
+    function closeEntityDetails() {
+
+        document.getElementById("entityModal")
+            .classList.remove("active");
+
+    }
+
+
+    function closeEntityModalOutside(event) {
+
+        if (event.target.id === "entityModal") {
+            closeEntityDetails();
+        }
+
+    }
+
+
+    // ESCAPE KEY
+
+    document.addEventListener("keydown", function(event) {
+
+        if (event.key === "Escape") {
+            closeEntityDetails();
+        }
+
+    });
+
+</script>
+
+</body>
+</html>

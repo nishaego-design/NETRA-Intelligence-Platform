@@ -1,0 +1,79 @@
+yes
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Entity | NETRA</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>NETRA Intelligence Platform</h1>
+        <h2>Edit Entity</h2>
+
+        <p>Update the selected fictional demonstration record.</p>
+
+        <form method="POST">
+
+            <label for="display_name">Entity Name</label>
+
+            <input
+                type="text"
+                id="display_name"
+                name="display_name"
+                value="{{ entity['display_name'] }}"
+                maxlength="100"
+                required
+            >
+
+            <br><br>
+
+            <label for="entity_type">Entity Type</label>
+
+            <select id="entity_type" name="entity_type" required>
+
+                <option value="Individual"
+                    {% if entity['entity_type'] == 'Individual' %}selected{% endif %}>
+                    Individual
+                </option>
+
+                <option value="Organization"
+                    {% if entity['entity_type'] == 'Organization' %}selected{% endif %}>
+                    Organization
+                </option>
+
+            </select>
+
+            <br><br>
+
+            <label for="description">Description</label>
+
+            <textarea
+                id="description"
+                name="description"
+                rows="5"
+                maxlength="1000"
+            >{{ entity['description'] or '' }}</textarea>
+
+            <br><br>
+
+            <button type="submit">Save Changes</button>
+
+        </form>
+
+        <br>
+
+        <a href="{{ url_for('entities') }}">
+            Back to Entity Explorer
+        </a>
+
+    </div>
+
+</body>
+</html>

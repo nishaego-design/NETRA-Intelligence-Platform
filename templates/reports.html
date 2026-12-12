@@ -1,0 +1,248 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Reports Center | NETRA</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .reports-content {
+            padding: 30px;
+        }
+
+        .page-heading {
+            margin-bottom: 28px;
+        }
+
+        .page-heading h1 {
+            font-size: 27px;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #9baac1;
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 20px;
+        }
+
+        .report-card {
+            background: #151d2d;
+            border: 1px solid #26334a;
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .report-icon {
+            font-size: 30px;
+            margin-bottom: 18px;
+            color: #38bdf8;
+        }
+
+        .report-card h2 {
+            font-size: 18px;
+            margin-bottom: 12px;
+        }
+
+        .report-card p {
+            color: #9baac1;
+            line-height: 1.6;
+            margin-bottom: 22px;
+            flex-grow: 1;
+        }
+
+        .report-button {
+            display: inline-block;
+            padding: 11px 16px;
+            background: #1677a8;
+            color: white;
+            text-decoration: none;
+            border-radius: 7px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .report-button:hover {
+            background: #2196c9;
+        }
+
+        .report-note {
+            margin-top: 25px;
+            padding: 18px;
+            background: #151d2d;
+            border: 1px solid #26334a;
+            border-radius: 10px;
+            color: #9baac1;
+            line-height: 1.6;
+        }
+
+        @media print {
+            .sidebar,
+            .topbar,
+            .report-button {
+                display: none !important;
+            }
+
+            body,
+            .dashboard,
+            .main-content {
+                background: white !important;
+                color: black !important;
+                display: block !important;
+            }
+
+            .reports-content {
+                padding: 10px;
+            }
+
+            .report-card,
+            .report-note {
+                background: white !important;
+                color: black !important;
+                border: 1px solid #ccc !important;
+                break-inside: avoid;
+            }
+
+            .report-card p {
+                color: black !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .reports-content {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <h2>NETRA</h2>
+            <p>INTELLIGENCE PLATFORM</p>
+        </div>
+
+        <nav>
+            <a href="/">▦ Dashboard</a>
+            <a href="/network">◎ Network Visualization</a>
+            <a href="/entities">♙ Entity Explorer</a>
+            <a href="/relationships">⇄ Relationship Explorer</a>
+            <a href="/analytics">▥ Analytics Dashboard</a>
+            <a href="/ai-analysis">✧ AI Analysis</a>
+            <a href="/import">⇧ Data Import Center</a>
+            <a class="active" href="/reports">▤ Reports Center</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>NETRA v1.0</p>
+            <small>Demo Environment</small>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h2>Reports Center</h2>
+                <p>Generate and export database reports</p>
+            </div>
+
+            <div class="user-info">
+                <span>Administrator</span>
+                <div class="avatar">N</div>
+            </div>
+        </header>
+
+        <section class="reports-content">
+
+            <div class="page-heading">
+                <h1>Report Generation</h1>
+                <p>Generate, download and print NETRA database reports.</p>
+            </div>
+
+            <div class="report-grid">
+
+                <div class="report-card">
+                    <div class="report-icon">▤</div>
+
+                    <h2>Entity Report</h2>
+
+                    <p>
+                        Export registered entities, their types
+                        and descriptions in CSV format.
+                    </p>
+
+                    <a href="/export/entities"
+                       class="report-button">
+                        Download Entity CSV
+                    </a>
+                </div>
+
+                <div class="report-card">
+                    <div class="report-icon">⇄</div>
+
+                    <h2>Relationship Report</h2>
+
+                    <p>
+                        Export recorded connections and
+                        associated evidence notes in CSV format.
+                    </p>
+
+                    <a href="/export/relationships"
+                       class="report-button">
+                        Download Relationship CSV
+                    </a>
+                </div>
+
+                <div class="report-card">
+                    <div class="report-icon">▧</div>
+
+                    <h2>Complete Summary</h2>
+
+                    <p>
+                        Open a printable version of the
+                        NETRA report center.
+                    </p>
+
+                    <button onclick="window.print()"
+                            class="report-button">
+                        Print Summary
+                    </button>
+                </div>
+
+            </div>
+
+            <div class="report-note">
+                <strong>Important:</strong>
+                NETRA reports summarize recorded demonstration
+                data. Connections and analytical observations
+                do not establish guilt or wrongdoing.
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>

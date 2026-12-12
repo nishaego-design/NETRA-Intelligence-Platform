@@ -1,0 +1,539 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NETRA | Edit Relationship</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .edit-page {
+            padding: 30px;
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        .page-header {
+            margin-bottom: 28px;
+        }
+
+        .page-header h1 {
+            font-size: 28px;
+            margin: 8px 0;
+        }
+
+        .page-header p {
+            color: #9baac1;
+        }
+
+        .breadcrumb-link {
+            color: #38bdf8;
+            text-decoration: none;
+        }
+
+        .edit-panel {
+            background: #151d2d;
+            border: 1px solid #26334a;
+            border-radius: 12px;
+            padding: 28px;
+        }
+
+        .panel-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .panel-heading h2 {
+            font-size: 19px;
+            margin-bottom: 7px;
+        }
+
+        .panel-heading p {
+            color: #9baac1;
+            font-size: 13px;
+        }
+
+        .demo-tag {
+            background: #203653;
+            color: #7dd3fc;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .relationship-id {
+            color: #38bdf8;
+            font-weight: bold;
+        }
+
+        .edit-form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            color: #cbd5e1;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 13px;
+            border-radius: 8px;
+            border: 1px solid #34435c;
+            background: #0d1524;
+            color: white;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .form-group select option {
+            background: #0d1524;
+            color: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #38bdf8;
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .form-hint {
+            color: #8191a9;
+            font-size: 12px;
+        }
+
+        .button-group {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .save-btn,
+        .cancel-btn {
+            padding: 13px 22px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .save-btn {
+            background: #0284c7;
+            color: white;
+            border: none;
+        }
+
+        .save-btn:hover {
+            background: #0369a1;
+        }
+
+        .cancel-btn {
+            background: #26334a;
+            color: #cbd5e1;
+            border: 1px solid #34435c;
+        }
+
+        .cancel-btn:hover {
+            background: #34435c;
+        }
+
+        .notice {
+            background: #102b40;
+            border: 1px solid #164e63;
+            color: #bae6fd;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 22px;
+        }
+
+        @media(max-width: 700px) {
+            .edit-page {
+                padding: 16px;
+            }
+
+            .edit-panel {
+                padding: 18px;
+            }
+
+            .edit-form {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">N</div>
+            <div>
+                <h2>NETRA</h2>
+                <span>INTELLIGENCE PLATFORM</span>
+            </div>
+        </div>
+
+        <p class="menu-title">MAIN MENU</p>
+
+        <nav>
+            <a href="/">▦ Dashboard</a>
+            <a href="/network">◎ Network Visualization</a>
+            <a href="/entities">♙ Entity Explorer</a>
+            <a class="active" href="/relationships">⇄ Relationship Explorer</a>
+            <a href="/analytics">▥ Analytics Dashboard</a>
+            <a href="/ai-analysis">✧ AI Analysis</a>
+            <a href="/import">⇧ Data Import Center</a>
+            <a href="/reports">▤ Reports Center</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <span class="status-dot"></span>
+            SYSTEM ONLINE
+            <p>DATA ANALYSIS ENGINE</p>
+            <strong>Version 1.0.0</strong>
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">INTELLIGENCE /</span>
+                <strong>Edit Relationship</strong>
+            </div>
+
+            <div class="user-info">
+                <span>● System Active</span>
+                <div class="avatar">NA</div>
+            </div>
+        </header>
+
+        <div class="edit-page">
+
+            <!-- PAGE HEADER -->
+
+            <div class="page-header">
+
+                <p class="eyebrow">CONNECTION MANAGEMENT</p>
+
+                <h1>Edit Relationship</h1>
+
+                <p>
+                    Update the details of an existing demonstration relationship.
+                </p>
+
+                <p style="margin-top: 12px;">
+                    <a href="{{ url_for('relationships') }}"
+                       class="breadcrumb-link">
+                        ← Back to Relationship Explorer
+                    </a>
+                </p>
+
+            </div>
+
+            <!-- EDIT FORM -->
+
+            <section class="edit-panel">
+
+                <div class="panel-heading">
+
+                    <div>
+                        <h2>Relationship Details</h2>
+
+                        <p>
+                            Editing Relationship ID:
+                            <span class="relationship-id">
+                                #{{ relationship['relationship_id'] }}
+                            </span>
+                        </p>
+                    </div>
+
+                    <span class="demo-tag">EDIT MODE</span>
+
+                </div>
+
+                <div class="notice">
+                    You are editing fictional demonstration data.
+                    Review all fields before saving your changes.
+                </div>
+
+                <form
+                    method="POST"
+                    action="{{ url_for('edit_relationship', relationship_id=relationship['relationship_id']) }}"
+                    class="edit-form"
+                    id="editRelationshipForm">
+
+                    <!-- SOURCE ENTITY -->
+
+                    <div class="form-group">
+
+                        <label for="source_entity_id">
+                            Source Entity
+                        </label>
+
+                        <select
+                            name="source_entity_id"
+                            id="source_entity_id"
+                            required>
+
+                            <option value="">
+                                Select Source Entity
+                            </option>
+
+                            {% for entity in entities %}
+
+                            <option
+                                value="{{ entity['entity_id'] }}"
+                                {% if entity['entity_id'] == relationship['source_entity_id'] %}selected{% endif %}>
+
+                                {{ entity['display_name'] }}
+                                ({{ entity['entity_type'] }})
+
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <!-- TARGET ENTITY -->
+
+                    <div class="form-group">
+
+                        <label for="target_entity_id">
+                            Target Entity
+                        </label>
+
+                        <select
+                            name="target_entity_id"
+                            id="target_entity_id"
+                            required>
+
+                            <option value="">
+                                Select Target Entity
+                            </option>
+
+                            {% for entity in entities %}
+
+                            <option
+                                value="{{ entity['entity_id'] }}"
+                                {% if entity['entity_id'] == relationship['target_entity_id'] %}selected{% endif %}>
+
+                                {{ entity['display_name'] }}
+                                ({{ entity['entity_type'] }})
+
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <!-- RELATIONSHIP TYPE -->
+
+                    <div class="form-group">
+
+                        <label for="relationship_type">
+                            Relationship Type
+                        </label>
+
+                        <select
+                            name="relationship_type"
+                            id="relationship_type"
+                            required>
+
+                            <option value="">Select Type</option>
+
+                            <option
+                                value="Association"
+                                {% if relationship['relationship_type'] == 'Association' %}selected{% endif %}>
+                                Association
+                            </option>
+
+                            <option
+                                value="Affiliation"
+                                {% if relationship['relationship_type'] == 'Affiliation' %}selected{% endif %}>
+                                Affiliation
+                            </option>
+
+                            <option
+                                value="Communication"
+                                {% if relationship['relationship_type'] == 'Communication' %}selected{% endif %}>
+                                Communication
+                            </option>
+
+                            <option
+                                value="Collaboration"
+                                {% if relationship['relationship_type'] == 'Collaboration' %}selected{% endif %}>
+                                Collaboration
+                            </option>
+
+                            <option
+                                value="Other"
+                                {% if relationship['relationship_type'] == 'Other' %}selected{% endif %}>
+                                Other
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- CONFIDENCE -->
+
+                    <div class="form-group">
+
+                        <label for="confidence">
+                            Confidence Score (0–1)
+                        </label>
+
+                        <input
+                            type="number"
+                            name="confidence"
+                            id="confidence"
+                            min="0"
+                            max="1"
+                            step="0.01"
+                            value="{{ relationship['confidence'] }}"
+                            required>
+
+                        <span class="form-hint">
+                            Enter a value between 0 and 1.
+                        </span>
+
+                    </div>
+
+                    <!-- EVIDENCE NOTE -->
+
+                    <div class="form-group full-width">
+
+                        <label for="evidence_note">
+                            Evidence Note
+                        </label>
+
+                        <textarea
+                            name="evidence_note"
+                            id="evidence_note"
+                            maxlength="1000"
+                            placeholder="Enter a note about this fictional demonstration relationship...">{{ relationship['evidence_note'] or '' }}</textarea>
+
+                        <span class="form-hint">
+                            Maximum 1000 characters.
+                        </span>
+
+                    </div>
+
+                    <!-- BUTTONS -->
+
+                    <div class="button-group">
+
+                        <button
+                            type="submit"
+                            class="save-btn">
+                            Save Changes
+                        </button>
+
+                        <a
+                            href="{{ url_for('relationships') }}"
+                            class="cancel-btn">
+                            Cancel
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        </div>
+
+        <footer>
+            <span>NETRA INTELLIGENCE PLATFORM © 2026</span>
+            <span>Fictional demonstration data only</span>
+        </footer>
+
+    </main>
+
+</div>
+
+<!-- FORM VALIDATION -->
+
+<script>
+
+document.getElementById("editRelationshipForm")
+    .addEventListener("submit", function(event) {
+
+        const source = document.getElementById("source_entity_id").value;
+        const target = document.getElementById("target_entity_id").value;
+
+        if (source === target) {
+            event.preventDefault();
+            alert("Please select two different entities.");
+            return;
+        }
+
+        const confidence = parseFloat(
+            document.getElementById("confidence").value
+        );
+
+        if (
+            Number.isNaN(confidence) ||
+            confidence < 0 ||
+            confidence > 1
+        ) {
+            event.preventDefault();
+            alert("Confidence must be between 0 and 1.");
+        }
+
+    });
+
+</script>
+
+</body>
+</html>

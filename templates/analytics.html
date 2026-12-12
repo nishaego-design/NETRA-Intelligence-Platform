@@ -1,0 +1,471 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard | NETRA</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+    <style>
+        .analytics-content {
+            padding: 30px;
+        }
+
+        .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 28px;
+        }
+
+        .page-heading h1 {
+            font-size: 27px;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #9baac1;
+        }
+
+        .demo-tag {
+            padding: 7px 13px;
+            border-radius: 20px;
+            background: #203653;
+            color: #7dd3fc;
+            font-size: 11px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            padding: 23px;
+            background: #151d2d;
+            border: 1px solid #26334a;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: "";
+            position: absolute;
+            right: -20px;
+            top: -25px;
+            width: 85px;
+            height: 85px;
+            background: rgba(56, 189, 248, 0.06);
+            border-radius: 50%;
+        }
+
+        .stat-card h3 {
+            color: #9baac1;
+            font-size: 13px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .stat-card p {
+            font-size: 30px;
+            font-weight: bold;
+            color: #e2e8f0;
+        }
+
+        .stat-card small {
+            display: block;
+            margin-top: 9px;
+            color: #8293aa;
+            font-size: 11px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .chart-card {
+            padding: 22px;
+            background: #151d2d;
+            border: 1px solid #26334a;
+            border-radius: 12px;
+            min-width: 0;
+        }
+
+        .chart-card h2 {
+            font-size: 17px;
+            margin-bottom: 7px;
+        }
+
+        .chart-subtitle {
+            color: #8293aa;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+
+        .chart {
+            width: 100%;
+            height: 350px;
+        }
+
+        .insight-card {
+            margin-top: 22px;
+            padding: 22px;
+            background: #151d2d;
+            border: 1px solid #26334a;
+            border-radius: 12px;
+        }
+
+        .insight-card h2 {
+            font-size: 17px;
+            margin-bottom: 17px;
+        }
+
+        .insight-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .insight-item {
+            padding: 16px;
+            background: #0d1524;
+            border-radius: 9px;
+            border: 1px solid #26334a;
+        }
+
+        .insight-item span {
+            color: #9baac1;
+            font-size: 12px;
+            display: block;
+            margin-bottom: 9px;
+        }
+
+        .insight-item strong {
+            color: #38bdf8;
+            font-size: 21px;
+        }
+
+        .note {
+            margin-top: 22px;
+            padding: 15px;
+            background: #111a2a;
+            border: 1px solid #26334a;
+            border-radius: 10px;
+            color: #9baac1;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .note strong {
+            color: #7dd3fc;
+        }
+
+        @media (max-width: 1000px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .analytics-content {
+                padding: 17px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .insight-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart {
+                height: 300px;
+            }
+
+            .chart-card {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">N</div>
+            <div>
+                <h2>NETRA</h2>
+                <span>INTELLIGENCE PLATFORM</span>
+            </div>
+        </div>
+
+        <p class="menu-title">MAIN MENU</p>
+
+        <nav>
+            <a href="/">▦ Dashboard</a>
+            <a href="/network">◎ Network Visualization</a>
+            <a href="/entities">♙ Entity Explorer</a>
+            <a href="/relationships">⇄ Relationship Explorer</a>
+            <a class="active" href="/analytics">▥ Analytics Dashboard</a>
+            <a href="/ai-analysis">✧ AI Analysis</a>
+            <a href="/import">⇧ Data Import Center</a>
+            <a href="/reports">▤ Reports Center</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <span class="status-dot"></span>
+            SYSTEM ONLINE
+            <p>DATA ANALYSIS ENGINE</p>
+            <strong>Version 1.0.0</strong>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">INTELLIGENCE /</span>
+                <strong>Analytics Dashboard</strong>
+            </div>
+
+            <div class="user-info">
+                <span>● System Active</span>
+                <div class="avatar">NA</div>
+            </div>
+        </header>
+
+        <section class="analytics-content">
+
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow">DATA INTELLIGENCE</p>
+                    <h1>Analytics Dashboard</h1>
+                    <p>Statistical overview of NETRA's recorded demonstration data.</p>
+                </div>
+
+                <span class="demo-tag">DEMO ENVIRONMENT</span>
+            </div>
+
+            <!-- STATISTICS -->
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <h3>Total Entities</h3>
+                    <p>{{ entity_count }}</p>
+                    <small>Recorded entities</small>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Total Relationships</h3>
+                    <p>{{ relationship_count }}</p>
+                    <small>Recorded connections</small>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Individuals</h3>
+                    <p>{{ individual_count }}</p>
+                    <small>Individual records</small>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Organizations</h3>
+                    <p>{{ organization_count }}</p>
+                    <small>Organization records</small>
+                </div>
+
+            </div>
+
+            <!-- CHARTS -->
+
+            <div class="charts-grid">
+
+                <div class="chart-card">
+                    <h2>Entity Distribution</h2>
+                    <p class="chart-subtitle">
+                        Breakdown of recorded entity categories
+                    </p>
+
+                    <div id="entityChart" class="chart"></div>
+                </div>
+
+                <div class="chart-card">
+                    <h2>Relationship Types</h2>
+                    <p class="chart-subtitle">
+                        Distribution of recorded relationship categories
+                    </p>
+
+                    <div id="relationshipChart" class="chart"></div>
+                </div>
+
+            </div>
+
+            <!-- INSIGHTS -->
+
+            <section class="insight-card">
+
+                <h2>Dataset Overview</h2>
+
+                <div class="insight-grid">
+
+                    <div class="insight-item">
+                        <span>Entity Categories</span>
+                        <strong>2</strong>
+                    </div>
+
+                    <div class="insight-item">
+                        <span>Average Connections per Entity</span>
+                        <strong id="averageConnections">0</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <div class="note">
+                <strong>Important Information:</strong>
+                These charts summarize fictional demonstration records.
+                Statistical patterns and recorded associations alone do not
+                establish wrongdoing or prove that two entities have a
+                meaningful real-world connection.
+            </div>
+
+        </section>
+
+        <footer>
+            <span>NETRA INTELLIGENCE PLATFORM © 2026</span>
+            <span>Fictional demonstration data only</span>
+        </footer>
+
+    </main>
+
+</div>
+
+<script>
+
+    const entityLabels = {{ entity_labels | tojson }};
+    const entityValues = {{ entity_values | tojson }};
+
+    const relationshipLabels = {{ relationship_labels | tojson }};
+    const relationshipValues = {{ relationship_values | tojson }};
+
+    const entityCount = Number({{ entity_count | tojson }}) || 0;
+    const relationshipCount = Number({{ relationship_count | tojson }}) || 0;
+
+    const average = entityCount > 0
+        ? (relationshipCount / entityCount).toFixed(2)
+        : "0";
+
+    document.getElementById("averageConnections").textContent = average;
+
+    const commonLayout = {
+        paper_bgcolor: "#151d2d",
+        plot_bgcolor: "#151d2d",
+        font: {
+            color: "#e2e8f0",
+            family: "Arial"
+        },
+        margin: {
+            t: 25,
+            b: 45,
+            l: 45,
+            r: 20
+        },
+        autosize: true
+    };
+
+    const entityChartData = [{
+        labels: entityLabels,
+        values: entityValues,
+        type: "pie",
+        hole: 0.58,
+        textinfo: "label+percent",
+        hovertemplate:
+            "<b>%{label}</b><br>Records: %{value}<br>Share: %{percent}<extra></extra>",
+        marker: {
+            line: {
+                color: "#151d2d",
+                width: 3
+            }
+        }
+    }];
+
+    Plotly.newPlot(
+        "entityChart",
+        entityChartData,
+        {
+            ...commonLayout,
+            showlegend: true,
+            legend: {
+                orientation: "h",
+                y: -0.15
+            }
+        },
+        {
+            responsive: true,
+            displayModeBar: false
+        }
+    );
+
+    const relationshipChartData = [{
+        x: relationshipLabels,
+        y: relationshipValues,
+        type: "bar",
+        marker: {
+            color: "#38bdf8",
+            line: {
+                color: "#7dd3fc",
+                width: 1
+            }
+        },
+        hovertemplate:
+            "<b>%{x}</b><br>Records: %{y}<extra></extra>"
+    }];
+
+    Plotly.newPlot(
+        "relationshipChart",
+        relationshipChartData,
+        {
+            ...commonLayout,
+            xaxis: {
+                tickangle: -20,
+                gridcolor: "#26334a"
+            },
+            yaxis: {
+                title: "Number of Records",
+                gridcolor: "#26334a",
+                rangemode: "tozero",
+                dtick: 1
+            },
+            showlegend: false
+        },
+        {
+            responsive: true,
+            displayModeBar: false
+        }
+    );
+
+</script>
+
+</body>
+</html>

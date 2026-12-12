@@ -1,0 +1,305 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NETRA | Intelligence Platform</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">N</div>
+            <div>
+                <h2>NETRA</h2>
+                <span>INTELLIGENCE PLATFORM</span>
+            </div>
+        </div>
+
+        <p class="menu-title">MAIN MENU</p>
+
+        <nav>
+            <a class="active" href="/">▦ Dashboard</a>
+            <a href="/network">◎ Network Visualization</a>
+            <a href="/entities">♙ Entity Explorer</a>
+            <a href="/relationships">⇄ Relationship Explorer</a>
+            <a href="/analytics">▥ Analytics Dashboard</a>
+            <a href="/ai-analysis">✧ AI Analysis</a>
+            <a href="/import">⇧ Data Import Center</a>
+            <a href="/reports">▤ Reports Center</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <span class="status-dot"></span>
+            SYSTEM ONLINE
+
+            <p>DATA ANALYSIS ENGINE</p>
+            <strong>Version 1.0.0</strong>
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP BAR -->
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">INTELLIGENCE /</span>
+                <strong>Dashboard</strong>
+            </div>
+
+            <div class="user-info">
+                <span>● System Active</span>
+                <div class="avatar">NA</div>
+            </div>
+        </header>
+
+        <!-- WELCOME SECTION -->
+        <section class="welcome">
+            <div>
+                <p class="eyebrow">INTELLIGENCE OVERVIEW</p>
+                <h1>Analysis Dashboard</h1>
+                <p>Welcome to your AI-powered network analysis platform.</p>
+            </div>
+
+            <div class="date-box">
+                <span>PLATFORM STATUS</span>
+                <strong>● Operational</strong>
+            </div>
+        </section>
+
+        <!-- STATISTICS -->
+        <section class="stats">
+
+            <div class="stat-card">
+                <span>DATA RECORDS</span>
+                <h2>{{ total_records }}</h2>
+                <p>Database records</p>
+            </div>
+
+            <div class="stat-card">
+                <span>ENTITIES</span>
+                <h2>{{ entity_count }}</h2>
+                <p>Stored entities</p>
+            </div>
+
+            <div class="stat-card">
+                <span>RELATIONSHIPS</span>
+                <h2>{{ relationship_count }}</h2>
+                <p>Stored connections</p>
+            </div>
+
+            <div class="stat-card">
+                <span>ANALYSIS MODULES</span>
+                <h2>9</h2>
+                <p>Features developed</p>
+            </div>
+
+        </section>
+
+        <!-- MAIN CONTENT GRID -->
+        <section class="content-grid">
+
+            <!-- NETWORK VISUALIZATION -->
+            <div class="panel network-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h3>Network Intelligence</h3>
+                        <p>Fictional relationship visualization</p>
+                    </div>
+
+                    <span class="tag">DEMO DATA</span>
+                </div>
+
+                <div class="network-visual">
+
+                    <div class="network-circle circle-one"></div>
+                    <div class="network-circle circle-two"></div>
+                    <div class="network-circle circle-three"></div>
+
+                    <svg viewBox="0 0 500 280">
+
+                        <g stroke="#24516b" stroke-width="1.5">
+                            <line x1="250" y1="130" x2="115" y2="70"/>
+                            <line x1="250" y1="130" x2="390" y2="65"/>
+                            <line x1="250" y1="130" x2="120" y2="220"/>
+                            <line x1="250" y1="130" x2="385" y2="215"/>
+                            <line x1="115" y1="70" x2="120" y2="220"/>
+                            <line x1="390" y1="65" x2="385" y2="215"/>
+                        </g>
+
+                        <g fill="#102c43" stroke="#28c5e8" stroke-width="3">
+                            <circle cx="250" cy="130" r="22"/>
+                            <circle cx="115" cy="70" r="14"/>
+                            <circle cx="390" cy="65" r="14"/>
+                            <circle cx="120" cy="220" r="14"/>
+                            <circle cx="385" cy="215" r="14"/>
+                        </g>
+
+                        <g fill="#ffffff" font-size="11" text-anchor="middle">
+                            <text x="250" y="135">A</text>
+                            <text x="115" y="74">B</text>
+                            <text x="390" y="69">C</text>
+                            <text x="120" y="224">D</text>
+                            <text x="385" y="219">E</text>
+                        </g>
+
+                    </svg>
+
+                    <p class="graph-caption">
+                        Illustrative graph — fictional entities only
+                    </p>
+
+                </div>
+
+                <a href="/network">Open Network Visualization →</a>
+
+            </div>
+
+            <!-- ACTIVITY PANEL -->
+            <div class="panel activity-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h3>System Activity</h3>
+                        <p>Module availability</p>
+                    </div>
+                </div>
+
+                <div class="activity-item">
+                    <span class="activity-dot"></span>
+                    <div>
+                        <strong>Database initialized</strong>
+                        <p>SQLite database connected</p>
+                    </div>
+                </div>
+
+                <div class="activity-item">
+                    <span class="activity-dot"></span>
+                    <div>
+                        <strong>Network module ready</strong>
+                        <p>Graph visualization available</p>
+                    </div>
+                </div>
+
+                <div class="activity-item">
+                    <span class="activity-dot"></span>
+                    <div>
+                        <strong>AI analysis available</strong>
+                        <p>Explainable data analysis enabled</p>
+                    </div>
+                </div>
+
+                <div class="activity-item">
+                    <span class="activity-dot"></span>
+                    <div>
+                        <strong>Data import available</strong>
+                        <p>CSV validation and entity import enabled</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- SYSTEM MODULES -->
+        <section class="panel bottom-panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h3>System Modules</h3>
+                    <p>Available platform features</p>
+                </div>
+            </div>
+
+            <div class="module-list">
+                <div>
+                    <span>Frontend Dashboard</span>
+                    <strong class="completed">READY</strong>
+                </div>
+
+                <div>
+                    <span>Database Integration</span>
+                    <strong class="completed">READY</strong>
+                </div>
+
+                <div>
+                    <span>Network Visualization</span>
+                    <strong class="completed">READY</strong>
+                </div>
+
+                <div>
+                    <span>Analytics Dashboard</span>
+                    <strong class="completed">READY</strong>
+                </div>
+
+                <div>
+                    <span>Explainable AI Analysis</span>
+                    <strong class="completed">READY</strong>
+                </div>
+
+                <div>
+                    <span>CSV Data Import</span>
+                    <strong class="completed">READY</strong>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- QUICK ACCESS -->
+        <section class="panel bottom-panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h3>Quick Access</h3>
+                    <p>Open NETRA modules</p>
+                </div>
+            </div>
+
+            <div class="module-list">
+                <div>
+                    <span>AI Analysis</span>
+                    <a href="/ai-analysis">Open →</a>
+                </div>
+
+                <div>
+                    <span>Data Import</span>
+                    <a href="/import">Open →</a>
+                </div>
+
+                <div>
+                    <span>Reports Centre</span>
+                    <a href="/reports">Open →</a>
+                </div>
+
+                <div>
+                    <span>Analytics</span>
+                    <a href="/analytics">Open →</a>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- FOOTER -->
+        <footer>
+            <span>NETRA INTELLIGENCE PLATFORM © 2026</span>
+            <span>Fictional demonstration data only</span>
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>
