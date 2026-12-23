@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -289,8 +288,7 @@
             font-size: 12px;
             margin-top: 5px;
         }
-
-        /* DETAILS MODAL */
+                /* DETAILS MODAL */
 
         .modal-overlay {
             display: none;
@@ -512,6 +510,8 @@
                       class="relationship-form"
                       id="relationshipForm">
 
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
                     <div class="form-group">
 
                         <label for="source_entity_id">
@@ -618,8 +618,7 @@
                 </form>
 
             </section>
-
-            <!-- REGISTERED RELATIONSHIPS -->
+                        <!-- REGISTERED RELATIONSHIPS -->
 
             <section class="relationship-panel">
 
@@ -709,6 +708,8 @@
                                         <form method="POST"
                                               action="{{ url_for('delete_relationship', relationship_id=relationship['relationship_id']) }}"
                                               onsubmit="return confirm('Are you sure you want to delete this relationship?');">
+
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                                             <button type="submit"
                                                     class="delete-btn">
@@ -810,7 +811,7 @@
         </div>
 
         <div class="detail-item">
-            <span class="detail-label">Confidence Score</span>
+            <span class="detail-label">Confidence</span>
             <div class="detail-value" id="detailConfidence"></div>
         </div>
 
@@ -825,29 +826,26 @@
     </div>
 
 </div>
-
 <!-- JAVASCRIPT -->
 
 <script>
 
-    // SEARCH FUNCTION
+    // RELATIONSHIP SEARCH
 
-    const searchInput =
-        document.getElementById("relationshipSearch");
+    const searchInput = document.getElementById("relationshipSearch");
 
-    const rows =
+    const relationshipRows =
         document.querySelectorAll(".relationship-row");
 
-    const noResults =
-        document.getElementById("noResults");
+    const noResults = document.getElementById("noResults");
 
-    searchInput.addEventListener("input", function () {
+    searchInput.addEventListener("input", function() {
 
         const searchValue = this.value.toLowerCase().trim();
 
         let visibleCount = 0;
 
-        rows.forEach(function (row) {
+        relationshipRows.forEach(function(row) {
 
             const rowText = row.innerText.toLowerCase();
 
@@ -861,14 +859,14 @@
         });
 
         noResults.style.display =
-            visibleCount === 0 && rows.length > 0
+            visibleCount === 0 && relationshipRows.length > 0
                 ? "block"
                 : "none";
 
     });
 
 
-    // VIEW DETAILS FUNCTION
+    // VIEW RELATIONSHIP DETAILS
 
     function showDetails(button) {
 
@@ -890,7 +888,8 @@
         document.getElementById("detailConfidence").textContent =
             button.dataset.confidence;
 
-        document.getElementById("detailsModal").classList.add("active");
+        document.getElementById("detailsModal")
+            .classList.add("active");
 
     }
 
@@ -914,18 +913,7 @@
     }
 
 
-    // CLOSE MODAL WITH ESCAPE KEY
-
-    document.addEventListener("keydown", function(event) {
-
-        if (event.key === "Escape") {
-            closeDetails();
-        }
-
-    });
-
-
-    // ADD RELATIONSHIP VALIDATION
+    // FORM VALIDATION
 
     const relationshipForm =
         document.getElementById("relationshipForm");
@@ -939,20 +927,19 @@
             document.getElementById("target_entity_id").value;
 
         const confidence =
-            document.getElementById("confidence").value;
+            parseFloat(document.getElementById("confidence").value);
 
         const errorBox =
             document.getElementById("formError");
 
         errorBox.style.display = "none";
-        errorBox.textContent = "";
 
         if (source === target) {
 
             event.preventDefault();
 
             errorBox.textContent =
-                "Source Entity and Target Entity must be different.";
+                "Source and target entities must be different.";
 
             errorBox.style.display = "block";
 
@@ -960,19 +947,28 @@
 
         }
 
-        if (Number(confidence) < 0 ||
-            Number(confidence) > 1 ||
-            confidence === "") {
+        if (isNaN(confidence) || confidence < 0 || confidence > 1) {
 
             event.preventDefault();
 
             errorBox.textContent =
-                "Confidence Score must be between 0 and 1.";
+                "Confidence must be between 0 and 1.";
 
             errorBox.style.display = "block";
 
             return;
 
+        }
+
+    });
+
+
+    // ESCAPE KEY
+
+    document.addEventListener("keydown", function(event) {
+
+        if (event.key === "Escape") {
+            closeDetails();
         }
 
     });

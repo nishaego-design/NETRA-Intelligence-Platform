@@ -203,8 +203,6 @@
 
 <div class="dashboard">
 
-    <!-- SIDEBAR -->
-
     <aside class="sidebar">
 
         <div class="brand">
@@ -237,8 +235,6 @@
 
     </aside>
 
-    <!-- MAIN CONTENT -->
-
     <main class="main-content">
 
         <header class="topbar">
@@ -254,8 +250,6 @@
         </header>
 
         <div class="edit-page">
-
-            <!-- PAGE HEADER -->
 
             <div class="page-header">
 
@@ -275,8 +269,6 @@
                 </p>
 
             </div>
-
-            <!-- EDIT FORM -->
 
             <section class="edit-panel">
 
@@ -308,7 +300,10 @@
                     class="edit-form"
                     id="editRelationshipForm">
 
-                    <!-- SOURCE ENTITY -->
+                    <!-- CSRF SECURITY TOKEN -->
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
 
                     <div class="form-group">
 
@@ -342,8 +337,6 @@
 
                     </div>
 
-                    <!-- TARGET ENTITY -->
-
                     <div class="form-group">
 
                         <label for="target_entity_id">
@@ -376,8 +369,6 @@
 
                     </div>
 
-                    <!-- RELATIONSHIP TYPE -->
-
                     <div class="form-group">
 
                         <label for="relationship_type">
@@ -391,32 +382,27 @@
 
                             <option value="">Select Type</option>
 
-                            <option
-                                value="Association"
+                            <option value="Association"
                                 {% if relationship['relationship_type'] == 'Association' %}selected{% endif %}>
                                 Association
                             </option>
 
-                            <option
-                                value="Affiliation"
+                            <option value="Affiliation"
                                 {% if relationship['relationship_type'] == 'Affiliation' %}selected{% endif %}>
                                 Affiliation
                             </option>
 
-                            <option
-                                value="Communication"
+                            <option value="Communication"
                                 {% if relationship['relationship_type'] == 'Communication' %}selected{% endif %}>
                                 Communication
                             </option>
 
-                            <option
-                                value="Collaboration"
+                            <option value="Collaboration"
                                 {% if relationship['relationship_type'] == 'Collaboration' %}selected{% endif %}>
                                 Collaboration
                             </option>
 
-                            <option
-                                value="Other"
+                            <option value="Other"
                                 {% if relationship['relationship_type'] == 'Other' %}selected{% endif %}>
                                 Other
                             </option>
@@ -424,8 +410,6 @@
                         </select>
 
                     </div>
-
-                    <!-- CONFIDENCE -->
 
                     <div class="form-group">
 
@@ -449,8 +433,6 @@
 
                     </div>
 
-                    <!-- EVIDENCE NOTE -->
-
                     <div class="form-group full-width">
 
                         <label for="evidence_note">
@@ -468,8 +450,6 @@
                         </span>
 
                     </div>
-
-                    <!-- BUTTONS -->
 
                     <div class="button-group">
 
@@ -501,8 +481,6 @@
     </main>
 
 </div>
-
-<!-- FORM VALIDATION -->
 
 <script>
 

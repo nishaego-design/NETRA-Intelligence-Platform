@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NETRA | Network Visualization</title>
+
+    <title>Network Visualization | NETRA</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
@@ -12,170 +13,129 @@
     <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
 
     <style>
-        .network-page { padding: 30px; }
+        .network-content {
+            padding: 25px;
+        }
 
         .network-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
             margin-bottom: 25px;
         }
 
-        .network-header h1 { font-size: 28px; margin: 8px 0; }
-        .network-header p { color: #9baac1; }
+        .network-header h1 {
+            color: #f1f5f9;
+            margin-bottom: 8px;
+        }
 
-        .back-link {
-            color: #38bdf8;
-            text-decoration: none;
-            font-size: 14px;
+        .network-header p {
+            color: #94a3b8;
         }
 
         .network-stats {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 220px));
-            gap: 18px;
-            margin-bottom: 22px;
+            grid-template-columns: repeat(2, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
         }
 
         .stat-card {
-            padding: 22px;
-            background: #151d2d;
-            border: 1px solid #26334a;
+            background: #111827;
+            border: 1px solid #263449;
+            padding: 20px;
             border-radius: 12px;
         }
 
-        .stat-card h3 {
+        .stat-card span {
+            color: #94a3b8;
             font-size: 13px;
-            color: #9baac1;
-            margin-bottom: 12px;
-            text-transform: uppercase;
         }
 
-        .stat-card p {
-            font-size: 29px;
-            font-weight: bold;
+        .stat-card h2 {
             color: #38bdf8;
+            margin-top: 10px;
         }
 
-        .graph-container {
-            background: #151d2d;
-            border: 1px solid #26334a;
-            border-radius: 12px;
-            padding: 22px;
-        }
-
-        .graph-heading {
+        .network-toolbar {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
             flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-
-        .graph-heading h2 { font-size: 18px; margin-bottom: 6px; }
-        .graph-heading p { color: #9baac1; font-size: 13px; }
-
-        .demo-tag {
-            padding: 6px 11px;
-            border-radius: 20px;
-            background: #203653;
-            color: #7dd3fc;
-            font-size: 11px;
-        }
-
-        .graph-toolbar {
-            display: flex;
             gap: 10px;
-            flex-wrap: wrap;
             margin-bottom: 15px;
         }
 
-        .graph-toolbar input {
+        .network-toolbar input {
             flex: 1;
-            min-width: 180px;
-            padding: 11px 13px;
-            border-radius: 7px;
-            border: 1px solid #34445d;
-            background: #0d1524;
+            min-width: 200px;
+            padding: 11px;
+            background: #0f172a;
             color: white;
-            outline: none;
+            border: 1px solid #334155;
+            border-radius: 8px;
         }
 
-        .graph-toolbar button {
-            padding: 10px 14px;
-            border: 1px solid #34445d;
-            border-radius: 7px;
-            background: #203653;
-            color: #7dd3fc;
+        .network-toolbar button {
+            padding: 10px 15px;
+            background: #1e293b;
+            color: white;
+            border: 1px solid #334155;
+            border-radius: 8px;
             cursor: pointer;
-            font-size: 12px;
         }
 
-        .graph-toolbar button:hover {
-            background: #285078;
+        .network-toolbar button:hover {
+            background: #334155;
         }
 
-        .visualization-layout {
+        .network-layout {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 260px;
-            gap: 16px;
+            grid-template-columns: minmax(0, 1fr) 280px;
+            gap: 15px;
+        }
+
+        .graph-card,
+        .details-card {
+            background: #111827;
+            border: 1px solid #263449;
+            border-radius: 12px;
+            overflow: hidden;
         }
 
         #networkGraph {
+            height: 570px;
             width: 100%;
-            height: 550px;
-            background: #0d1524;
-            border: 1px solid #26334a;
-            border-radius: 10px;
+            background: #0b1220;
         }
 
-        .details-panel {
-            background: #0d1524;
-            border: 1px solid #26334a;
-            border-radius: 10px;
-            padding: 18px;
-            min-width: 0;
+        .details-card {
+            padding: 20px;
         }
 
-        .details-panel h3 {
-            color: #7dd3fc;
-            font-size: 15px;
-            margin-bottom: 18px;
+        .details-card h3 {
+            color: #f1f5f9;
+            margin-top: 0;
         }
 
         .detail-item {
-            margin-bottom: 18px;
-            overflow-wrap: anywhere;
+            margin: 18px 0;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #263449;
         }
 
         .detail-item span {
             display: block;
-            color: #8293aa;
-            font-size: 11px;
-            text-transform: uppercase;
-            margin-bottom: 6px;
+            color: #94a3b8;
+            font-size: 12px;
+            margin-bottom: 7px;
         }
 
         .detail-item strong {
             color: #e2e8f0;
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .empty-details {
-            color: #8293aa;
-            font-size: 13px;
-            line-height: 1.6;
+            overflow-wrap: anywhere;
         }
 
         .legend {
             display: flex;
-            gap: 22px;
             flex-wrap: wrap;
-            margin-top: 18px;
+            gap: 20px;
+            padding: 15px;
             color: #cbd5e1;
             font-size: 13px;
         }
@@ -187,44 +147,55 @@
         }
 
         .legend-dot {
-            width: 10px;
-            height: 10px;
+            width: 12px;
+            height: 12px;
             border-radius: 50%;
         }
 
-        .individual-dot { background: #38bdf8; }
-        .organization-dot { background: #a78bfa; }
-
-        .graph-note {
-            margin-top: 18px;
-            padding: 14px;
-            background: #111a2a;
+        .network-note {
+            color: #94a3b8;
+            background: #172033;
+            padding: 13px;
             border-radius: 8px;
-            color: #9baac1;
             font-size: 13px;
-            line-height: 1.6;
         }
 
-        .graph-note strong { color: #7dd3fc; }
+        .empty-graph {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 570px;
+            padding: 25px;
+            text-align: center;
+            color: #94a3b8;
+        }
 
-        @media (max-width: 950px) {
-            .visualization-layout {
+        .search-status {
+            width: 100%;
+            color: #fca5a5;
+            font-size: 12px;
+            padding: 4px 0;
+        }
+
+        @media (max-width: 900px) {
+            .network-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .network-content {
+                padding: 16px;
+            }
+
+            .network-stats {
                 grid-template-columns: 1fr;
             }
 
-            .details-panel {
-                min-height: 160px;
+            #networkGraph,
+            .empty-graph {
+                height: 430px;
             }
-        }
-
-        @media (max-width: 700px) {
-            .network-page { padding: 16px; }
-            .graph-container { padding: 14px; }
-            #networkGraph { height: 400px; }
-        }
-
-        @media (max-width: 450px) {
-            .network-stats { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -233,7 +204,10 @@
 
 <div class="dashboard">
 
+    <!-- SIDEBAR -->
+
     <aside class="sidebar">
+
         <div class="brand">
             <div class="brand-icon">N</div>
             <div>
@@ -245,14 +219,14 @@
         <p class="menu-title">MAIN MENU</p>
 
         <nav>
-            <a href="/">▦ Dashboard</a>
-            <a class="active" href="/network">◎ Network Visualization</a>
-            <a href="/entities">♙ Entity Explorer</a>
-            <a href="/relationships">⇄ Relationship Explorer</a>
-            <a href="/analytics">▥ Analytics Dashboard</a>
-            <a href="/ai-analysis">✧ AI Analysis</a>
-            <a href="/import">⇧ Data Import Center</a>
-            <a href="/reports">▤ Reports Center</a>
+            <a href="{{ url_for('home') }}">▦ Dashboard</a>
+            <a href="{{ url_for('network') }}" class="active">◎ Network Visualization</a>
+            <a href="{{ url_for('entities') }}">♙ Entity Explorer</a>
+            <a href="{{ url_for('relationships') }}">⇄ Relationship Explorer</a>
+            <a href="{{ url_for('analytics') }}">▥ Analytics Dashboard</a>
+            <a href="{{ url_for('ai_analysis') }}">✧ AI Analysis</a>
+            <a href="{{ url_for('import_data') }}">⇧ Data Import Center</a>
+            <a href="{{ url_for('reports') }}">▤ Reports Center</a>
         </nav>
 
         <div class="sidebar-bottom">
@@ -261,7 +235,10 @@
             <p>DATA ANALYSIS ENGINE</p>
             <strong>Version 1.0.0</strong>
         </div>
+
     </aside>
+
+    <!-- MAIN CONTENT -->
 
     <main class="main-content">
 
@@ -277,96 +254,121 @@
             </div>
         </header>
 
-        <div class="network-page">
+        <section class="network-content">
 
             <div class="network-header">
-                <div>
-                    <p class="eyebrow">NETWORK INTELLIGENCE</p>
-                    <h1>Network Visualization</h1>
-                    <p>Interactive view of recorded entity relationships.</p>
-                </div>
-
-                <a href="/" class="back-link">← Back to Dashboard</a>
+                <h1>Network Visualization</h1>
+                <p>
+                    Visual representation of connections between
+                    fictional demo entities.
+                </p>
             </div>
 
-            <section class="network-stats">
-                <div class="stat-card">
-                    <h3>Total Entities</h3>
-                    <p>{{ nodes|length }}</p>
-                </div>
+            <!-- STATISTICS -->
+
+            <div class="network-stats">
 
                 <div class="stat-card">
-                    <h3>Total Connections</h3>
-                    <p>{{ edges|length }}</p>
-                </div>
-            </section>
-
-            <section class="graph-container">
-
-                <div class="graph-heading">
-                    <div>
-                        <h2>Interactive Network Graph</h2>
-                        <p>Search, explore and inspect the sample entity connections.</p>
-                    </div>
-
-                    <span class="demo-tag">DEMO DATA</span>
+                    <span>Total Entities</span>
+                    <h2>{{ nodes|length }}</h2>
                 </div>
 
-                <div class="graph-toolbar">
-                    <input
-                        type="text"
-                        id="nodeSearch"
-                        placeholder="Search entity by name..."
-                        aria-label="Search entity by name"
-                    >
-
-                    <button type="button" id="zoomIn">＋ Zoom In</button>
-                    <button type="button" id="zoomOut">－ Zoom Out</button>
-                    <button type="button" id="fitGraph">⊡ Fit</button>
-                    <button type="button" id="resetGraph">↻ Reset</button>
+                <div class="stat-card">
+                    <span>Total Relationships</span>
+                    <h2>{{ edges|length }}</h2>
                 </div>
 
-                <div class="visualization-layout">
+            </div>
+
+            <!-- TOOLBAR -->
+
+            <div class="network-toolbar">
+
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Search entity..."
+                    autocomplete="off"
+                    aria-label="Search entities">
+
+                <button type="button" id="zoomIn">Zoom In +</button>
+                <button type="button" id="zoomOut">Zoom Out -</button>
+                <button type="button" id="fitNetwork">Fit Network</button>
+                <button type="button" id="resetNetwork">Reset</button>
+
+                <p id="searchStatus"
+                   class="search-status"
+                   aria-live="polite"></p>
+
+            </div>
+
+            <!-- GRAPH AND DETAILS -->
+
+            <div class="network-layout">
+
+                <div class="graph-card">
 
                     <div id="networkGraph"></div>
 
-                    <aside class="details-panel">
-                        <h3>ENTITY DETAILS</h3>
+                    <div class="legend">
 
-                        <div id="entityDetails" aria-live="polite">
-                            <p class="empty-details">
-                                Select a node in the graph to view its recorded details.
-                            </p>
+                        <div class="legend-item">
+                            <span class="legend-dot"
+                                  style="background:#38bdf8"></span>
+                            Individual
                         </div>
-                    </aside>
+
+                        <div class="legend-item">
+                            <span class="legend-dot"
+                                  style="background:#a78bfa"></span>
+                            Organization
+                        </div>
+
+                    </div>
 
                 </div>
 
-                <div class="legend">
-                    <div class="legend-item">
-                        <span class="legend-dot individual-dot"></span>
-                        Individual
+                <!-- DETAILS PANEL -->
+
+                <div class="details-card">
+
+                    <h3>Entity Details</h3>
+
+                    <div class="detail-item">
+                        <span>Entity Name</span>
+                        <strong id="detailName">Select a node</strong>
                     </div>
 
-                    <div class="legend-item">
-                        <span class="legend-dot organization-dot"></span>
-                        Organization
+                    <div class="detail-item">
+                        <span>Entity Type</span>
+                        <strong id="detailType">-</strong>
                     </div>
 
-                    <div class="legend-item">
-                        <span>—</span>
-                        Relationship
+                    <div class="detail-item">
+                        <span>Entity ID</span>
+                        <strong id="detailId">-</strong>
                     </div>
+
+                    <div class="detail-item">
+                        <span>Connected Entities</span>
+                        <strong id="detailConnections">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Relationship Information</span>
+                        <strong id="detailRelationship">-</strong>
+                    </div>
+
+                    <p class="network-note">
+                        Select a node to view its fictional demonstration data.
+                        Recorded connections do not prove real-world association.
+                    </p>
+
                 </div>
 
-                <div class="graph-note">
-                    <strong>Information:</strong>
-                    This graph uses fictional demonstration records.
-                    A displayed relationship is not proof of wrongdoing.
-                </div>
+            </div>
 
-            </section>
-        </div>
+        </section>
 
         <footer>
             <span>NETRA INTELLIGENCE PLATFORM © 2026</span>
@@ -374,240 +376,364 @@
         </footer>
 
     </main>
+
 </div>
 
-<script>
-    const nodeData = {{ nodes | tojson }};
-    const edgeData = {{ edges | tojson }};
+<!-- FLASK DATA -->
 
-    const nodes = new vis.DataSet(
+<div
+    id="networkData"
+    hidden
+    data-nodes='{{ nodes | tojson | forceescape }}'
+    data-edges='{{ edges | tojson | forceescape }}'>
+</div>
+
+<!-- JAVASCRIPT -->
+
+<script>
+
+"use strict";
+
+// Read Flask data safely from HTML data attributes.
+
+const networkDataElement = document.getElementById("networkData");
+
+const nodeData = JSON.parse(
+    networkDataElement.dataset.nodes
+);
+
+const edgeData = JSON.parse(
+    networkDataElement.dataset.edges
+);
+
+const container = document.getElementById("networkGraph");
+
+const searchInput = document.getElementById("searchInput");
+
+const searchStatus = document.getElementById("searchStatus");
+
+
+// DETAILS PANEL
+
+function clearDetails() {
+
+    document.getElementById("detailName").textContent = "Select a node";
+
+    document.getElementById("detailType").textContent = "-";
+
+    document.getElementById("detailId").textContent = "-";
+
+    document.getElementById("detailConnections").textContent = "-";
+
+    document.getElementById("detailRelationship").textContent = "-";
+
+}
+
+
+// EMPTY GRAPH CHECK
+
+if (!Array.isArray(nodeData) || nodeData.length === 0) {
+
+    container.innerHTML = "";
+
+    const emptyMessage = document.createElement("div");
+
+    emptyMessage.className = "empty-graph";
+
+    emptyMessage.textContent =
+        "No entities available. Add fictional demo entities first.";
+
+    container.appendChild(emptyMessage);
+
+} else if (typeof vis === "undefined") {
+
+    container.innerHTML = "";
+
+    const errorMessage = document.createElement("div");
+
+    errorMessage.className = "empty-graph";
+
+    errorMessage.textContent =
+        "Network visualization library could not load. Check your internet connection.";
+
+    container.appendChild(errorMessage);
+
+} else {
+
+    // CREATE NODE DATASET
+
+    const nodeSet = new vis.DataSet(
         nodeData.map(node => ({
-            ...node,
-            shape: "dot",
-            size: 24,
-            color: {
-                background: node.group === "Individual"
-                    ? "#38bdf8"
-                    : "#a78bfa",
-                border: "#e2e8f0",
-                highlight: {
-                    background: "#22d3ee",
-                    border: "#ffffff"
-                }
-            },
-            font: {
-                color: "#ffffff",
-                size: 14,
-                face: "Arial"
-            },
-            borderWidth: 2
+            id: node.id,
+            label: String(node.label),
+            group: node.group,
+            title: String(node.label)
         }))
     );
 
-    const edges = new vis.DataSet(
+
+    // CREATE EDGE DATASET
+
+    const edgeSet = new vis.DataSet(
         edgeData.map(edge => ({
-            ...edge,
+            id: edge.id,
+            from: edge.from,
+            to: edge.to,
+            label: edge.label,
+            arrows: "to",
+
             color: {
                 color: "#64748b",
                 highlight: "#38bdf8"
             },
-            width: 2,
-            arrows: {
-                to: {
-                    enabled: true,
-                    scaleFactor: 0.6
-                }
-            },
+
             font: {
                 color: "#cbd5e1",
-                size: 11,
-                align: "middle"
+                size: 11
             }
         }))
     );
 
-    const container = document.getElementById("networkGraph");
 
-    const options = {
+    const graphData = {
+        nodes: nodeSet,
+        edges: edgeSet
+    };
+
+
+    // GRAPH SETTINGS
+
+    const graphOptions = {
+
         nodes: {
-            shadow: true
-        },
+            shape: "dot",
+            size: 20,
+            borderWidth: 2,
 
-        edges: {
-            smooth: {
-                type: "continuous"
+            font: {
+                color: "#e2e8f0",
+                size: 14
             }
         },
 
-        physics: {
-            stabilization: {
-                enabled: true,
-                iterations: 150
+        groups: {
+
+            Individual: {
+                color: {
+                    background: "#38bdf8",
+                    border: "#0284c7"
+                }
             },
-            barnesHut: {
-                gravitationalConstant: -3000,
-                springLength: 150
+
+            Organization: {
+                color: {
+                    background: "#a78bfa",
+                    border: "#7c3aed"
+                }
+            }
+
+        },
+
+        edges: {
+            width: 1.5,
+            smooth: true
+        },
+
+        physics: {
+            enabled: true,
+
+            stabilization: {
+                iterations: 150
             }
         },
 
         interaction: {
             hover: true,
-            tooltipDelay: 200,
-            navigationButtons: true,
-            keyboard: true
+            tooltipDelay: 200
         }
+
     };
 
-    const network = new vis.Network(
+
+    // INITIALIZE NETWORK
+
+    const networkInstance = new vis.Network(
         container,
-        { nodes: nodes, edges: edges },
-        options
+        graphData,
+        graphOptions
     );
 
-    const detailsPanel = document.getElementById("entityDetails");
 
-    function showEntityDetails(nodeId) {
-        const selectedNode = nodes.get(nodeId);
+    // NODE CLICK EVENT
 
-        if (!selectedNode) return;
+    networkInstance.on("click", function(params) {
 
-        const connectedEdges = network.getConnectedEdges(nodeId);
-        const connectionCount = connectedEdges.length;
-
-        detailsPanel.innerHTML = "";
-
-        const details = [
-            ["Entity Name", selectedNode.label || "Unnamed"],
-            ["Entity Type", selectedNode.group || "Not specified"],
-            ["Entity ID", selectedNode.id],
-            ["Recorded Connections", connectionCount]
-        ];
-
-        details.forEach(([label, value]) => {
-            const item = document.createElement("div");
-            item.className = "detail-item";
-
-            const heading = document.createElement("span");
-            heading.textContent = label;
-
-            const content = document.createElement("strong");
-            content.textContent = value;
-
-            item.appendChild(heading);
-            item.appendChild(content);
-            detailsPanel.appendChild(item);
-        });
-    }
-
-    network.on("click", function(params) {
-        if (params.nodes.length > 0) {
-            showEntityDetails(params.nodes[0]);
-        } else {
-            detailsPanel.innerHTML =
-                '<p class="empty-details">Select a node in the graph to view its recorded details.</p>';
-        }
-    });
-
-    document.getElementById("zoomIn").addEventListener("click", () => {
-        const current = network.getScale();
-        network.moveTo({ scale: current * 1.25 });
-    });
-
-    document.getElementById("zoomOut").addEventListener("click", () => {
-        const current = network.getScale();
-        network.moveTo({ scale: current / 1.25 });
-    });
-
-    document.getElementById("fitGraph").addEventListener("click", () => {
-        network.fit({ animation: true });
-    });
-
-    document.getElementById("resetGraph").addEventListener("click", () => {
-        document.getElementById("nodeSearch").value = "";
-        nodes.clear();
-        nodes.add(nodeData.map(node => ({
-            ...node,
-            shape: "dot",
-            size: 24,
-            color: {
-                background: node.group === "Individual" ? "#38bdf8" : "#a78bfa",
-                border: "#e2e8f0",
-                highlight: {
-                    background: "#22d3ee",
-                    border: "#ffffff"
-                }
-            },
-            font: {
-                color: "#ffffff",
-                size: 14,
-                face: "Arial"
-            },
-            borderWidth: 2
-        })));
-
-        edges.clear();
-        edges.add(edgeData.map(edge => ({
-            ...edge,
-            color: {
-                color: "#64748b",
-                highlight: "#38bdf8"
-            },
-            width: 2,
-            arrows: {
-                to: {
-                    enabled: true,
-                    scaleFactor: 0.6
-                }
-            },
-            font: {
-                color: "#cbd5e1",
-                size: 11,
-                align: "middle"
-            }
-        })));
-
-        network.fit({ animation: true });
-
-        detailsPanel.innerHTML =
-            '<p class="empty-details">Select a node in the graph to view its recorded details.</p>';
-    });
-
-    document.getElementById("nodeSearch").addEventListener("input", function() {
-        const searchTerm = this.value.trim().toLowerCase();
-
-        if (!searchTerm) {
-            nodes.forEach(node => {
-                nodes.update({ id: node.id, hidden: false });
-            });
+        if (params.nodes.length === 0) {
+            clearDetails();
             return;
         }
 
-        const matchingNodes = nodeData.filter(node =>
-            String(node.label || "").toLowerCase().includes(searchTerm)
+        const selectedId = params.nodes[0];
+
+        const selectedNode = nodeSet.get(selectedId);
+
+        if (!selectedNode) {
+            clearDetails();
+            return;
+        }
+
+        const connectedNodes =
+            networkInstance.getConnectedNodes(selectedId);
+
+        const connectedEdges =
+            networkInstance.getConnectedEdges(selectedId);
+
+        const relationshipNames = connectedEdges.map(id => {
+
+            const edge = edgeSet.get(id);
+
+            return edge ? edge.label : "";
+
+        }).filter(Boolean);
+
+
+        document.getElementById("detailName").textContent =
+            selectedNode.label;
+
+        document.getElementById("detailType").textContent =
+            selectedNode.group || "Not specified";
+
+        document.getElementById("detailId").textContent =
+            selectedNode.id;
+
+        document.getElementById("detailConnections").textContent =
+            connectedNodes.length;
+
+        document.getElementById("detailRelationship").textContent =
+            relationshipNames.length
+                ? relationshipNames.join(", ")
+                : "No connections";
+
+    });
+
+
+    // SEARCH
+
+    searchInput.addEventListener("input", function() {
+
+        const searchText = this.value.trim().toLowerCase();
+
+        searchStatus.textContent = "";
+
+        if (!searchText) {
+
+            networkInstance.unselectAll();
+
+            clearDetails();
+
+            networkInstance.fit();
+
+            return;
+        }
+
+        const matchingNodes = nodeSet.get().filter(node =>
+
+            String(node.label).toLowerCase().includes(searchText)
+
         );
 
-        const matchingIds = new Set(matchingNodes.map(node => String(node.id)));
-
-        nodes.forEach(node => {
-            const isMatch = matchingIds.has(String(node.id));
-            nodes.update({
-                id: node.id,
-                hidden: !isMatch
-            });
-        });
-
         if (matchingNodes.length > 0) {
-            const firstMatch = matchingNodes[0];
-            network.focus(firstMatch.id, {
+
+            const matchingIds = matchingNodes.map(node => node.id);
+
+            networkInstance.selectNodes(matchingIds);
+
+            networkInstance.focus(matchingIds[0], {
                 scale: 1.2,
                 animation: true
             });
-            showEntityDetails(firstMatch.id);
+
+            searchStatus.textContent =
+                matchingNodes.length + " matching entity/entities found.";
+
         } else {
-            detailsPanel.innerHTML =
-                '<p class="empty-details">No matching entity found.</p>';
+
+            networkInstance.unselectAll();
+
+            clearDetails();
+
+            searchStatus.textContent =
+                "No matching entities found.";
+
         }
+
     });
+
+
+    // ZOOM IN
+
+    document.getElementById("zoomIn").addEventListener("click", function() {
+
+        networkInstance.moveTo({
+            scale: networkInstance.getScale() * 1.25,
+            animation: true
+        });
+
+    });
+
+
+    // ZOOM OUT
+
+    document.getElementById("zoomOut").addEventListener("click", function() {
+
+        networkInstance.moveTo({
+            scale: networkInstance.getScale() / 1.25,
+            animation: true
+        });
+
+    });
+
+
+    // FIT NETWORK
+
+    document.getElementById("fitNetwork").addEventListener("click", function() {
+
+        networkInstance.fit({
+            animation: true
+        });
+
+    });
+
+
+    // RESET
+
+    document.getElementById("resetNetwork").addEventListener("click", function() {
+
+        searchInput.value = "";
+
+        searchStatus.textContent = "";
+
+        networkInstance.unselectAll();
+
+        clearDetails();
+
+        networkInstance.fit({
+            animation: true
+        });
+
+    });
+
+
+    // INITIAL GRAPH VIEW
+
+    networkInstance.once("stabilizationIterationsDone", function() {
+
+        networkInstance.fit();
+
+    });
+
+}
+
 </script>
 
 </body>

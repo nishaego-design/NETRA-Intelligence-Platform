@@ -1,4 +1,4 @@
-ok
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,6 +20,13 @@ ok
         <p>Enter the details of a fictional demonstration entity.</p>
 
         <form action="{{ url_for('add_entity') }}" method="POST">
+
+            <!-- CSRF Protection -->
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
 
             <label for="display_name">Entity Name</label>
             <input

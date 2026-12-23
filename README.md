@@ -29,7 +29,7 @@ NETRA is a Python Flask-based educational web application designed to organize, 
 - Relationship management
 - Interactive network visualization
 - Statistical analytics and charts
-- AI-based dataset observations
+- Explainable rule-based dataset observations
 - CSV data import
 - Reports and CSV export
 - Responsive dark-themed interface

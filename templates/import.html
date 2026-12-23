@@ -5,216 +5,110 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Data Import Center | NETRA</title>
+    <title>Import Dataset | NETRA</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
 
     <style>
-        .import-content {
-            padding: 30px;
+        .import-wrapper {
+            width: 100%;
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 25px;
         }
 
-        .page-heading {
-            margin-bottom: 28px;
+        .import-header {
+            margin-bottom: 30px;
         }
 
-        .page-heading h1 {
-            font-size: 27px;
-            margin-bottom: 8px;
-        }
-
-        .page-heading p,
-        .import-description {
-            color: #9baac1;
+        .import-header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
         }
 
         .import-card {
-            max-width: 900px;
-            background: #151d2d;
-            border: 1px solid #26334a;
-            border-radius: 12px;
-            padding: 25px;
-            margin-bottom: 22px;
+            padding: 30px;
+            margin-bottom: 25px;
+            border-radius: 14px;
         }
 
         .import-card h2 {
-            font-size: 19px;
-            margin-bottom: 12px;
+            margin-bottom: 20px;
         }
 
-        .import-description {
-            font-size: 14px;
-            margin-bottom: 22px;
-            line-height: 1.6;
-        }
-
-        .upload-area {
-            padding: 35px 20px;
-            background: #101827;
-            border: 2px dashed #38bdf8;
+        .file-input {
+            display: block;
+            width: 100%;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px dashed #64748b;
             border-radius: 10px;
-            text-align: center;
-            transition: 0.2s ease;
+            box-sizing: border-box;
         }
 
-        .upload-area.drag-active {
-            background: #172b40;
-            border-color: #7dd3fc;
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 25px;
         }
 
-        .upload-icon {
-            font-size: 38px;
-            margin-bottom: 12px;
-            color: #38bdf8;
-        }
-
-        .upload-area label {
-            display: block;
-            color: #e2e8f0;
-            font-weight: 600;
-            margin-bottom: 15px;
-        }
-
-        .upload-area input[type="file"] {
-            display: block;
-            max-width: 100%;
-            margin: 0 auto 18px;
-            color: #cbd5e1;
-        }
-
-        .file-name {
-            color: #38bdf8;
-            font-size: 13px;
-            margin-bottom: 18px;
-            overflow-wrap: anywhere;
-        }
-
-        .upload-button {
-            padding: 12px 24px;
-            background: #0284c7;
-            color: white;
-            border: none;
-            border-radius: 7px;
+        .button-group button {
+            padding: 13px 25px;
             cursor: pointer;
-            font-size: 14px;
-            font-weight: 600;
-            transition: 0.2s ease;
         }
 
-        .upload-button:hover {
-            background: #0369a1;
+        .validation-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin: 25px 0;
         }
 
-        .upload-button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
+        .validation-item {
+            padding: 25px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            text-align: center;
         }
 
-        .guidelines {
-            list-style: none;
-            padding: 0;
+        .validation-item h3 {
+            font-size: 30px;
+            margin: 10px 0;
         }
 
-        .guidelines li {
-            padding: 13px 10px;
-            border-bottom: 1px solid #26334a;
-            color: #cbd5e1;
-            font-size: 14px;
-            line-height: 1.5;
+        .validation-item p {
+            margin: 0;
         }
 
-        .guidelines li:last-child {
-            border-bottom: none;
-        }
-
-        .guidelines li span {
-            color: #38bdf8;
-            margin-right: 10px;
-        }
-
-        .format-box {
-            margin-top: 22px;
-            padding: 17px;
-            background: #101827;
-            border-radius: 9px;
-            border: 1px solid #26334a;
-        }
-
-        .format-box h3 {
-            font-size: 14px;
-            margin-bottom: 12px;
-        }
-
-        .format-box code {
-            color: #38bdf8;
-            font-size: 13px;
-            overflow-wrap: anywhere;
-        }
-
-        .format-example {
-            margin-top: 12px;
-            color: #9baac1;
-            font-size: 12px;
-            line-height: 1.7;
-        }
-
-        .notice {
-            color: #9baac1;
-            font-size: 13px;
+        .import-note {
             line-height: 1.7;
             margin-top: 20px;
         }
 
-        .flash-message {
-            max-width: 900px;
-            padding: 14px 17px;
-            border-radius: 8px;
-            margin-bottom: 18px;
-            font-size: 14px;
-            line-height: 1.5;
+        .navigation {
+            margin-top: 30px;
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
         }
 
-        .flash-success {
-            background: #123326;
-            border: 1px solid #237a50;
-            color: #86efac;
-        }
-
-        .flash-error {
-            background: #3b1d27;
-            border: 1px solid #9f344b;
-            color: #fda4af;
-        }
-
-        .flash-warning {
-            background: #382d18;
-            border: 1px solid #92702a;
-            color: #fcd34d;
-        }
-
-        .flash-info {
-            background: #172b40;
-            border: 1px solid #25638a;
-            color: #7dd3fc;
-        }
-
-        .upload-note {
-            color: #9baac1;
-            font-size: 12px;
-            margin-top: 14px;
-        }
-
-        @media (max-width: 768px) {
-            .import-content {
-                padding: 18px;
+        @media (max-width: 650px) {
+            .validation-grid {
+                grid-template-columns: 1fr;
             }
 
-            .import-card {
-                padding: 18px;
+            .import-wrapper {
+                padding: 15px;
             }
 
-            .upload-area {
-                padding: 25px 12px;
+            .button-group {
+                flex-direction: column;
+            }
+
+            .button-group button {
+                width: 100%;
             }
         }
     </style>
@@ -222,280 +116,118 @@
 
 <body>
 
-<div class="dashboard">
+<div class="import-wrapper">
 
-    <aside class="sidebar">
+    <header class="import-header">
+        <h1>NETRA Intelligence Platform</h1>
+        <p>Explore Data. Visualize Connections. Understand Patterns.</p>
+    </header>
 
-        <div class="brand">
-            <h2>NETRA</h2>
-            <p>INTELLIGENCE PLATFORM</p>
-        </div>
-
-        <nav>
-            <a href="/">▦ Dashboard</a>
-            <a href="/network">◎ Network Visualization</a>
-            <a href="/entities">♙ Entity Explorer</a>
-            <a href="/relationships">⇄ Relationship Explorer</a>
-            <a href="/analytics">▥ Analytics Dashboard</a>
-            <a href="/ai-analysis">✧ AI Analysis</a>
-            <a class="active" href="/import">⇧ Data Import Center</a>
-            <a href="/reports">▤ Reports Center</a>
-        </nav>
-
-        <div class="sidebar-footer">
-            <p>NETRA v1.0</p>
-            <small>Demo Environment</small>
-        </div>
-
-    </aside>
-
-    <main class="main-content">
-
-        <header class="topbar">
-            <div>
-                <h2>Data Import Center</h2>
-                <p>Dataset upload and validation</p>
-            </div>
-
-            <div class="user-info">
-                <span>Administrator</span>
-                <div class="avatar">N</div>
-            </div>
-        </header>
-
-        <section class="import-content">
-
-            <div class="page-heading">
-                <h1>Import Dataset</h1>
-                <p>
-                    Upload structured CSV datasets into the NETRA
-                    demonstration platform.
-                </p>
-            </div>
-
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="flash-message
-                            {% if category == 'success' %}flash-success
-                            {% elif category == 'error' %}flash-error
-                            {% elif category == 'warning' %}flash-warning
-                            {% else %}flash-info{% endif %}">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
-
-            <div class="import-card">
-
-                <h2>Upload CSV Dataset</h2>
-
-                <p class="import-description">
-                    Select a CSV file containing fictional entity
-                    records for import into the platform.
-                </p>
-
-                <form
-                    action="/import"
-                    method="POST"
-                    enctype="multipart/form-data"
-                    id="importForm"
-                >
-
-                    <div class="upload-area" id="uploadArea">
-
-                        <div class="upload-icon">⇧</div>
-
-                        <label for="file">
-                            Select CSV File
-                        </label>
-
-                        <input
-                            type="file"
-                            id="file"
-                            name="file"
-                            accept=".csv,text/csv"
-                            required
-                        >
-
-                        <p class="file-name" id="fileName">
-                            No file selected
-                        </p>
-
-                        <button
-                            type="submit"
-                            class="upload-button"
-                            id="uploadButton"
-                        >
-                            Upload and Validate
-                        </button>
-
-                        <p class="upload-note">
-                            Supported format: CSV
-                        </p>
-
-                    </div>
-
-                </form>
-
-                <div class="format-box">
-
-                    <h3>Expected CSV Column Format</h3>
-
-                    <code>
-                        display_name, entity_type, description
-                    </code>
-
-                    <div class="format-example">
-                        Example header:
-
-                        <br>
-
-                        display_name,entity_type,description
-
-                        <br><br>
-
-                        Example fictional record:
-
-                        <br>
-
-                        Entity A,Individual,Demonstration record
-                    </div>
-
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert {{ category }}">
+                    {{ message }}
                 </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <section class="card import-card">
+
+        <h2>Import Dataset</h2>
+
+        <p>
+            Upload a CSV file containing fictional or synthetic
+            demonstration entities.
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('import_data') }}"
+              enctype="multipart/form-data">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label for="file"><strong>Select CSV File</strong></label>
+
+            <input class="file-input"
+                   type="file"
+                   id="file"
+                   name="file"
+                   accept=".csv"
+                   required>
+
+            <p>Maximum file size: 5 MB</p>
+
+            <div class="button-group">
+
+                <button type="submit"
+                        name="action"
+                        value="validate">
+                    Validate CSV
+                </button>
+
+                <button type="submit"
+                        name="action"
+                        value="import">
+                    Import Dataset
+                </button>
 
             </div>
 
-            <div class="import-card">
+        </form>
 
-                <h2>Import Guidelines</h2>
+    </section>
 
-                <ul class="guidelines">
+    {% if validation %}
 
-                    <li>
-                        <span>✓</span>
-                        Only CSV files are accepted.
-                    </li>
+    <section class="card import-card">
 
-                    <li>
-                        <span>✓</span>
-                        Column names must match the expected format.
-                    </li>
+        <h2>CSV Validation Results</h2>
 
-                    <li>
-                        <span>✓</span>
-                        Entity type must be Individual or Organization.
-                    </li>
+        <div class="validation-grid">
 
-                    <li>
-                        <span>✓</span>
-                        Missing or invalid fields may cause records to be rejected.
-                    </li>
-
-                    <li>
-                        <span>✓</span>
-                        Duplicate records are handled according to the import validation rules.
-                    </li>
-
-                </ul>
-
-                <p class="notice">
-                    Imported records are stored as demonstration data.
-                    Review your CSV file before uploading. NETRA is an
-                    educational demonstration platform; relationships
-                    or statistical patterns do not establish wrongdoing.
-                </p>
-
+            <div class="validation-item">
+                <p>Valid Records</p>
+                <h3>{{ validation.valid_count }}</h3>
             </div>
 
-        </section>
+            <div class="validation-item">
+                <p>Invalid Records</p>
+                <h3>{{ validation.invalid_count }}</h3>
+            </div>
 
-    </main>
+            <div class="validation-item">
+                <p>Duplicate Records</p>
+                <h3>{{ validation.duplicate_count }}</h3>
+            </div>
+
+        </div>
+
+        <p class="import-note">
+            <strong>Validation completed.</strong><br>
+            No records have been imported yet.
+        </p>
+
+        <p class="import-note">
+            To import valid records, select the same CSV file again
+            and click Import Dataset.
+        </p>
+
+    </section>
+
+    {% endif %}
+
+    <nav class="navigation">
+        <a href="{{ url_for('home') }}">Dashboard</a>
+        <a href="{{ url_for('entities') }}">Entity Explorer</a>
+        <a href="{{ url_for('relationships') }}">Relationship Explorer</a>
+        <a href="{{ url_for('reports') }}">Reports</a>
+    </nav>
 
 </div>
-
-<script>
-    const fileInput = document.getElementById("file");
-    const fileName = document.getElementById("fileName");
-    const importForm = document.getElementById("importForm");
-    const uploadButton = document.getElementById("uploadButton");
-    const uploadArea = document.getElementById("uploadArea");
-
-    fileInput.addEventListener("change", function () {
-
-        const file = this.files[0];
-
-        if (!file) {
-            fileName.textContent = "No file selected";
-            return;
-        }
-
-        const extension = file.name.split(".").pop().toLowerCase();
-
-        if (extension !== "csv") {
-            alert("Please select a CSV file.");
-            this.value = "";
-            fileName.textContent = "No file selected";
-            return;
-        }
-
-        fileName.textContent = "Selected file: " + file.name;
-    });
-
-    importForm.addEventListener("submit", function (event) {
-
-        const file = fileInput.files[0];
-
-        if (!file) {
-            event.preventDefault();
-            alert("Please select a CSV file first.");
-            return;
-        }
-
-        const extension = file.name.split(".").pop().toLowerCase();
-
-        if (extension !== "csv") {
-            event.preventDefault();
-            alert("Only CSV files are accepted.");
-            return;
-        }
-
-        uploadButton.disabled = true;
-        uploadButton.textContent = "Uploading...";
-    });
-
-    uploadArea.addEventListener("dragover", function (event) {
-        event.preventDefault();
-        uploadArea.classList.add("drag-active");
-    });
-
-    uploadArea.addEventListener("dragleave", function () {
-        uploadArea.classList.remove("drag-active");
-    });
-
-    uploadArea.addEventListener("drop", function (event) {
-        event.preventDefault();
-        uploadArea.classList.remove("drag-active");
-
-        const files = event.dataTransfer.files;
-
-        if (!files.length) {
-            return;
-        }
-
-        const droppedFile = files[0];
-        const extension = droppedFile.name.split(".").pop().toLowerCase();
-
-        if (extension !== "csv") {
-            alert("Please drop a CSV file.");
-            return;
-        }
-
-        fileInput.files = files;
-        fileName.textContent = "Selected file: " + droppedFile.name;
-    });
-</script>
 
 </body>
 </html>

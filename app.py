@@ -1,37 +1,42 @@
+
+from flask_wtf.csrf import CSRFProtect
 from flask import (
     Flask,
     render_template,
-    Response,
     request,
     redirect,
     url_for,
-    flash
+    flash,
+    make_response
 )
+
 from database import get_connection, initialize_database
 from modules.ai_analysis import analyze_data
+from config import Config
+
 import csv
 import io
-import os
 
+
+# ==========================================
+# APPLICATION CONFIGURATION
+# ==========================================
 
 app = Flask(__name__)
+app.config.from_object(Config)
 
-# Required for flash messages.
-# This default is for local development only.
-app.config["SECRET_KEY"] = os.environ.get(
-    "NETRA_SECRET_KEY",
-    "netra-local-demo-secret-change-before-deployment"
-)
-
-# Maximum uploaded file size: 5 MB.
-app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+csrf = CSRFProtect(app)
 
 initialize_database()
 
 
+# ==========================================
 # DASHBOARD
+# ==========================================
+
 @app.route("/")
 def home():
+
     connection = get_connection()
 
     try:
@@ -54,9 +59,13 @@ def home():
         connection.close()
 
 
+# ==========================================
 # ADD ENTITY
+# ==========================================
+
 @app.route("/entities/add", methods=["GET", "POST"])
 def add_entity():
+
     if request.method == "GET":
         return render_template("add_entity.html")
 
@@ -113,9 +122,13 @@ def add_entity():
         connection.close()
 
 
+# ==========================================
 # EDIT ENTITY
+# ==========================================
+
 @app.route("/entities/edit/<int:entity_id>", methods=["GET", "POST"])
 def edit_entity(entity_id):
+
     connection = get_connection()
 
     try:
@@ -168,7 +181,7 @@ def edit_entity(entity_id):
         )).fetchone()
 
         if duplicate:
-            return "Another entity with these details already exists.", 409
+            return "Another entity already exists.", 409
 
         connection.execute("""
             UPDATE entities
@@ -196,23 +209,28 @@ def edit_entity(entity_id):
         connection.close()
 
 
+# ==========================================
 # ENTITY EXPLORER
+# ==========================================
+
 @app.route("/entities")
 def entities():
+
     connection = get_connection()
 
     try:
         records = connection.execute("""
-            SELECT e.entity_id,
-                   e.display_name,
-                   e.entity_type,
-                   e.description,
-                   (
-                       SELECT COUNT(*)
-                       FROM relationships r
-                       WHERE r.source_entity_id = e.entity_id
-                       OR r.target_entity_id = e.entity_id
-                   ) AS connection_count
+            SELECT
+                e.entity_id,
+                e.display_name,
+                e.entity_type,
+                e.description,
+                (
+                    SELECT COUNT(*)
+                    FROM relationships r
+                    WHERE r.source_entity_id = e.entity_id
+                    OR r.target_entity_id = e.entity_id
+                ) AS connection_count
             FROM entities e
             ORDER BY e.entity_id
         """).fetchall()
@@ -240,28 +258,32 @@ def entities():
         connection.close()
 
 
+# ==========================================
 # RELATIONSHIP EXPLORER
+# ==========================================
+
 @app.route("/relationships", methods=["GET", "POST"])
 def relationships():
+
     connection = get_connection()
 
     try:
         if request.method == "POST":
 
             source_id = request.form.get(
-                "source_entity_id", type=int
-            )
+                "source_entity_id", ""
+            ).strip()
 
             target_id = request.form.get(
-                "target_entity_id", type=int
-            )
+                "target_entity_id", ""
+            ).strip()
 
             relationship_type = request.form.get(
                 "relationship_type", ""
             ).strip()
 
-            confidence_value = request.form.get(
-                "confidence", ""
+            confidence = request.form.get(
+                "confidence", "0.5"
             ).strip()
 
             evidence_note = request.form.get(
@@ -277,33 +299,53 @@ def relationships():
             ]
 
             if not source_id or not target_id:
-                return "Please select both entities.", 400
+                flash("Please select both entities.", "error")
+                return redirect(url_for("relationships"))
 
             if source_id == target_id:
-                return "Select two different entities.", 400
+                flash(
+                    "Source and target entities must be different.",
+                    "error"
+                )
+                return redirect(url_for("relationships"))
 
             if relationship_type not in allowed_types:
-                return "Invalid relationship type.", 400
+                flash("Invalid relationship type.", "error")
+                return redirect(url_for("relationships"))
 
             if len(evidence_note) > 1000:
-                return "Evidence note is too long.", 400
+                flash(
+                    "Evidence note must be under 1000 characters.",
+                    "error"
+                )
+                return redirect(url_for("relationships"))
 
             try:
-                confidence = float(confidence_value)
-            except (ValueError, TypeError):
-                return "Enter a valid confidence score.", 400
+                confidence_value = float(confidence)
+            except ValueError:
+                flash("Invalid confidence value.", "error")
+                return redirect(url_for("relationships"))
 
-            if not 0 <= confidence <= 1:
-                return "Confidence must be between 0 and 1.", 400
+            if not 0 <= confidence_value <= 1:
+                flash(
+                    "Confidence must be between 0 and 1.",
+                    "error"
+                )
+                return redirect(url_for("relationships"))
 
-            selected_entities = connection.execute("""
-                SELECT entity_id
-                FROM entities
-                WHERE entity_id IN (?, ?)
-            """, (source_id, target_id)).fetchall()
+            source_exists = connection.execute(
+                "SELECT entity_id FROM entities WHERE entity_id = ?",
+                (source_id,)
+            ).fetchone()
 
-            if len(selected_entities) != 2:
-                return "One or both entities do not exist.", 400
+            target_exists = connection.execute(
+                "SELECT entity_id FROM entities WHERE entity_id = ?",
+                (target_id,)
+            ).fetchone()
+
+            if not source_exists or not target_exists:
+                flash("Selected entity does not exist.", "error")
+                return redirect(url_for("relationships"))
 
             connection.execute("""
                 INSERT INTO relationships (
@@ -319,31 +361,34 @@ def relationships():
                 target_id,
                 relationship_type,
                 evidence_note,
-                confidence
+                confidence_value
             ))
 
             connection.commit()
 
+            flash("Relationship added successfully.", "success")
             return redirect(url_for("relationships"))
 
         records = connection.execute("""
             SELECT
                 r.relationship_id,
-                source.display_name AS source_name,
+                r.source_entity_id,
+                r.target_entity_id,
                 r.relationship_type,
-                target.display_name AS target_name,
                 r.evidence_note,
-                r.confidence
+                r.confidence,
+                source.display_name AS source_name,
+                target.display_name AS target_name
             FROM relationships r
             JOIN entities source
                 ON r.source_entity_id = source.entity_id
             JOIN entities target
                 ON r.target_entity_id = target.entity_id
-            ORDER BY r.relationship_id
+            ORDER BY r.relationship_id DESC
         """).fetchall()
 
         entity_records = connection.execute("""
-            SELECT entity_id, display_name, entity_type
+            SELECT entity_id, display_name
             FROM entities
             ORDER BY display_name
         """).fetchall()
@@ -356,153 +401,192 @@ def relationships():
 
     except Exception:
         connection.rollback()
-        app.logger.exception("Relationship operation failed")
-        return "Unable to process relationship.", 500
+        app.logger.exception("Relationship Explorer failed")
+        return "Unable to load relationships.", 500
 
     finally:
         connection.close()
 
 
+# ==========================================
 # EDIT RELATIONSHIP
+# ==========================================
+
 @app.route(
     "/relationships/edit/<int:relationship_id>",
     methods=["GET", "POST"]
 )
 def edit_relationship(relationship_id):
+
     connection = get_connection()
 
     try:
         relationship = connection.execute("""
-            SELECT relationship_id,
-                   source_entity_id,
-                   target_entity_id,
-                   relationship_type,
-                   evidence_note,
-                   confidence
+            SELECT *
             FROM relationships
             WHERE relationship_id = ?
         """, (relationship_id,)).fetchone()
 
-        if relationship is None:
-            return "Relationship not found.", 404
+        if not relationship:
+            flash("Relationship not found.", "error")
+            return redirect(url_for("relationships"))
 
         entity_records = connection.execute("""
-            SELECT entity_id, display_name, entity_type
+            SELECT entity_id, display_name
             FROM entities
             ORDER BY display_name
         """).fetchall()
 
-        if request.method == "GET":
-            return render_template(
-                "edit_relationship.html",
-                relationship=relationship,
-                entities=entity_records
-            )
+        if request.method == "POST":
 
-        source_id = request.form.get(
-            "source_entity_id", type=int
+            source_id = request.form.get(
+                "source_entity_id", ""
+            ).strip()
+
+            target_id = request.form.get(
+                "target_entity_id", ""
+            ).strip()
+
+            relationship_type = request.form.get(
+                "relationship_type", ""
+            ).strip()
+
+            confidence = request.form.get(
+                "confidence", "0.5"
+            ).strip()
+
+            evidence_note = request.form.get(
+                "evidence_note", ""
+            ).strip()
+
+            allowed_types = [
+                "Association",
+                "Affiliation",
+                "Communication",
+                "Collaboration",
+                "Other"
+            ]
+
+            if not source_id or not target_id or source_id == target_id:
+                flash(
+                    "Please select two different entities.",
+                    "error"
+                )
+                return redirect(url_for(
+                    "edit_relationship",
+                    relationship_id=relationship_id
+                ))
+
+            if relationship_type not in allowed_types:
+                flash("Invalid relationship type.", "error")
+                return redirect(url_for(
+                    "edit_relationship",
+                    relationship_id=relationship_id
+                ))
+
+            if len(evidence_note) > 1000:
+                flash("Evidence note is too long.", "error")
+                return redirect(url_for(
+                    "edit_relationship",
+                    relationship_id=relationship_id
+                ))
+
+            try:
+                confidence_value = float(confidence)
+            except ValueError:
+                flash("Invalid confidence value.", "error")
+                return redirect(url_for(
+                    "edit_relationship",
+                    relationship_id=relationship_id
+                ))
+
+            if not 0 <= confidence_value <= 1:
+                flash(
+                    "Confidence must be between 0 and 1.",
+                    "error"
+                )
+                return redirect(url_for(
+                    "edit_relationship",
+                    relationship_id=relationship_id
+                ))
+
+            for selected_id in (source_id, target_id):
+
+                exists = connection.execute(
+                    "SELECT entity_id FROM entities WHERE entity_id = ?",
+                    (selected_id,)
+                ).fetchone()
+
+                if not exists:
+                    flash(
+                        "Selected entity does not exist.",
+                        "error"
+                    )
+                    return redirect(url_for(
+                        "edit_relationship",
+                        relationship_id=relationship_id
+                    ))
+
+            connection.execute("""
+                UPDATE relationships
+                SET
+                    source_entity_id = ?,
+                    target_entity_id = ?,
+                    relationship_type = ?,
+                    evidence_note = ?,
+                    confidence = ?
+                WHERE relationship_id = ?
+            """, (
+                source_id,
+                target_id,
+                relationship_type,
+                evidence_note,
+                confidence_value,
+                relationship_id
+            ))
+
+            connection.commit()
+
+            flash("Relationship updated successfully.", "success")
+            return redirect(url_for("relationships"))
+
+        return render_template(
+            "edit_relationship.html",
+            relationship=relationship,
+            entities=entity_records
         )
-
-        target_id = request.form.get(
-            "target_entity_id", type=int
-        )
-
-        relationship_type = request.form.get(
-            "relationship_type", ""
-        ).strip()
-
-        confidence_value = request.form.get(
-            "confidence", ""
-        ).strip()
-
-        evidence_note = request.form.get(
-            "evidence_note", ""
-        ).strip()
-
-        allowed_types = [
-            "Association",
-            "Affiliation",
-            "Communication",
-            "Collaboration",
-            "Other"
-        ]
-
-        if not source_id or not target_id:
-            return "Please select both entities.", 400
-
-        if source_id == target_id:
-            return "Select two different entities.", 400
-
-        if relationship_type not in allowed_types:
-            return "Invalid relationship type.", 400
-
-        if len(evidence_note) > 1000:
-            return "Evidence note is too long.", 400
-
-        try:
-            confidence = float(confidence_value)
-        except (ValueError, TypeError):
-            return "Enter a valid confidence score.", 400
-
-        if not 0 <= confidence <= 1:
-            return "Confidence must be between 0 and 1.", 400
-
-        selected_entities = connection.execute("""
-            SELECT entity_id
-            FROM entities
-            WHERE entity_id IN (?, ?)
-        """, (source_id, target_id)).fetchall()
-
-        if len(selected_entities) != 2:
-            return "One or both entities do not exist.", 400
-
-        connection.execute("""
-            UPDATE relationships
-            SET source_entity_id = ?,
-                target_entity_id = ?,
-                relationship_type = ?,
-                evidence_note = ?,
-                confidence = ?
-            WHERE relationship_id = ?
-        """, (
-            source_id,
-            target_id,
-            relationship_type,
-            evidence_note,
-            confidence,
-            relationship_id
-        ))
-
-        connection.commit()
-
-        return redirect(url_for("relationships"))
 
     except Exception:
         connection.rollback()
-        app.logger.exception("Unable to edit relationship")
+        app.logger.exception("Edit relationship failed")
         return "Unable to edit relationship.", 500
 
     finally:
         connection.close()
 
 
+# ==========================================
 # DELETE RELATIONSHIP
+# ==========================================
+
 @app.route(
     "/relationships/delete/<int:relationship_id>",
     methods=["POST"]
 )
 def delete_relationship(relationship_id):
+
     connection = get_connection()
 
     try:
-        relationship = connection.execute("""
+        existing = connection.execute("""
             SELECT relationship_id
             FROM relationships
             WHERE relationship_id = ?
         """, (relationship_id,)).fetchone()
 
-        if relationship is None:
-            return "Relationship not found.", 404
+        if not existing:
+            flash("Relationship not found.", "error")
+            return redirect(url_for("relationships"))
 
         connection.execute("""
             DELETE FROM relationships
@@ -511,60 +595,63 @@ def delete_relationship(relationship_id):
 
         connection.commit()
 
-        return redirect(url_for("relationships"))
+        flash("Relationship deleted successfully.", "success")
 
     except Exception:
         connection.rollback()
-        app.logger.exception("Unable to delete relationship")
-        return "Unable to delete relationship.", 500
+        app.logger.exception("Delete relationship failed")
+        flash("Unable to delete relationship.", "error")
 
     finally:
         connection.close()
-        # NETWORK VISUALIZATION
+
+    return redirect(url_for("relationships"))
+
+
+# ==========================================
+# NETWORK VISUALIZATION
+# ==========================================
+
 @app.route("/network")
 def network():
+
     connection = get_connection()
 
     try:
-        entity_records = connection.execute("""
+        entities_data = connection.execute("""
             SELECT entity_id, display_name, entity_type
             FROM entities
+            ORDER BY entity_id
         """).fetchall()
 
-        relationship_records = connection.execute("""
-            SELECT relationship_id,
-                   source_entity_id,
-                   target_entity_id,
-                   relationship_type,
-                   evidence_note,
-                   confidence
+        relationships_data = connection.execute("""
+            SELECT
+                relationship_id,
+                source_entity_id,
+                target_entity_id,
+                relationship_type
             FROM relationships
+            ORDER BY relationship_id
         """).fetchall()
 
-        nodes = []
-
-        for entity in entity_records:
-            nodes.append({
+        nodes = [
+            {
                 "id": entity["entity_id"],
                 "label": entity["display_name"],
-                "group": entity["entity_type"],
-                "title": "Type: " + str(entity["entity_type"])
-            })
+                "group": entity["entity_type"]
+            }
+            for entity in entities_data
+        ]
 
-        edges = []
-
-        for relationship in relationship_records:
-            edges.append({
+        edges = [
+            {
                 "id": relationship["relationship_id"],
                 "from": relationship["source_entity_id"],
                 "to": relationship["target_entity_id"],
-                "label": relationship["relationship_type"],
-                "title": (
-                    "Evidence: " + str(relationship["evidence_note"])
-                    + " | Confidence: "
-                    + str(relationship["confidence"])
-                )
-            })
+                "label": relationship["relationship_type"]
+            }
+            for relationship in relationships_data
+        ]
 
         return render_template(
             "network.html",
@@ -572,13 +659,21 @@ def network():
             edges=edges
         )
 
+    except Exception:
+        app.logger.exception("Network visualization failed")
+        return "Unable to load network visualization.", 500
+
     finally:
         connection.close()
 
 
-# ANALYTICS DASHBOARD
+# ==========================================
+# ANALYTICS
+# ==========================================
+
 @app.route("/analytics")
 def analytics():
+
     connection = get_connection()
 
     try:
@@ -589,6 +684,36 @@ def analytics():
         relationship_count = connection.execute(
             "SELECT COUNT(*) FROM relationships"
         ).fetchone()[0]
+
+        entity_types = connection.execute("""
+            SELECT entity_type, COUNT(*)
+            FROM entities
+            GROUP BY entity_type
+            ORDER BY entity_type
+        """).fetchall()
+
+        relationship_types = connection.execute("""
+            SELECT relationship_type, COUNT(*)
+            FROM relationships
+            GROUP BY relationship_type
+            ORDER BY relationship_type
+        """).fetchall()
+
+        entity_labels = [
+            row[0] for row in entity_types
+        ]
+
+        entity_values = [
+            row[1] for row in entity_types
+        ]
+
+        relationship_labels = [
+            row[0] for row in relationship_types
+        ]
+
+        relationship_values = [
+            row[1] for row in relationship_types
+        ]
 
         individual_count = connection.execute("""
             SELECT COUNT(*)
@@ -602,56 +727,72 @@ def analytics():
             WHERE entity_type = 'Organization'
         """).fetchone()[0]
 
-        entity_distribution = connection.execute("""
-            SELECT entity_type, COUNT(*)
-            FROM entities
-            GROUP BY entity_type
-        """).fetchall()
-
-        relationship_distribution = connection.execute("""
-            SELECT relationship_type, COUNT(*)
-            FROM relationships
-            GROUP BY relationship_type
-        """).fetchall()
-
         return render_template(
             "analytics.html",
             entity_count=entity_count,
             relationship_count=relationship_count,
+            total_entities=entity_count,
+            total_relationships=relationship_count,
             individual_count=individual_count,
             organization_count=organization_count,
-            entity_labels=[
-                row[0] for row in entity_distribution
-            ],
-            entity_values=[
-                row[1] for row in entity_distribution
-            ],
-            relationship_labels=[
-                row[0] for row in relationship_distribution
-            ],
-            relationship_values=[
-                row[1] for row in relationship_distribution
-            ]
+            entity_types=entity_types,
+            relationship_types=relationship_types,
+            entity_labels=entity_labels,
+            entity_values=entity_values,
+            relationship_labels=relationship_labels,
+            relationship_values=relationship_values
         )
+
+    except Exception:
+        app.logger.exception("Analytics failed")
+        return "Unable to load analytics.", 500
 
     finally:
         connection.close()
 
 
-# REPORTS CENTER
+# ==========================================
+# REPORTS
+# ==========================================
+
 @app.route("/reports")
 def reports():
     return render_template("reports.html")
 
 
+# ==========================================
+# CSV EXPORT HELPER
+# ==========================================
+
+def safe_csv_value(value):
+
+    if value is None:
+        return ""
+
+    value = str(value)
+
+    if value.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+
+    return value
+
+
+# ==========================================
 # EXPORT ENTITIES CSV
+# ==========================================
+
 @app.route("/export/entities")
 def export_entities():
+
     connection = get_connection()
 
     try:
         records = connection.execute("""
-            SELECT entity_id, display_name, entity_type, description
+            SELECT
+                entity_id,
+                display_name,
+                entity_type,
+                description
             FROM entities
             ORDER BY entity_id
         """).fetchall()
@@ -661,41 +802,55 @@ def export_entities():
 
         writer.writerow([
             "Entity ID",
-            "Entity Name",
+            "Display Name",
             "Entity Type",
             "Description"
         ])
 
         for record in records:
-            writer.writerow(list(record))
+            writer.writerow([
+                record["entity_id"],
+                safe_csv_value(record["display_name"]),
+                safe_csv_value(record["entity_type"]),
+                safe_csv_value(record["description"])
+            ])
 
-        csv_content = output.getvalue()
+        response = make_response("\ufeff" + output.getvalue())
+
+        response.headers["Content-Type"] = (
+            "text/csv; charset=utf-8"
+        )
+
+        response.headers["Content-Disposition"] = (
+            "attachment; filename=NETRA_Entities.csv"
+        )
+
+        return response
+
+    except Exception:
+        app.logger.exception("Entity export failed")
+        return "Unable to export entities.", 500
 
     finally:
         connection.close()
 
-    return Response(
-        "\ufeff" + csv_content,
-        mimetype="text/csv",
-        headers={
-            "Content-Disposition":
-            "attachment; filename=NETRA_Entities.csv"
-        }
-    )
 
-
+# ==========================================
 # EXPORT RELATIONSHIPS CSV
+# ==========================================
+
 @app.route("/export/relationships")
 def export_relationships():
+
     connection = get_connection()
 
     try:
         records = connection.execute("""
             SELECT
                 r.relationship_id,
-                source.display_name,
+                source.display_name AS source_name,
                 r.relationship_type,
-                target.display_name,
+                target.display_name AS target_name,
                 r.evidence_note,
                 r.confidence
             FROM relationships r
@@ -719,26 +874,42 @@ def export_relationships():
         ])
 
         for record in records:
-            writer.writerow(list(record))
+            writer.writerow([
+                record["relationship_id"],
+                safe_csv_value(record["source_name"]),
+                safe_csv_value(record["relationship_type"]),
+                safe_csv_value(record["target_name"]),
+                safe_csv_value(record["evidence_note"]),
+                record["confidence"]
+            ])
 
-        csv_content = output.getvalue()
+        response = make_response("\ufeff" + output.getvalue())
+
+        response.headers["Content-Type"] = (
+            "text/csv; charset=utf-8"
+        )
+
+        response.headers["Content-Disposition"] = (
+            "attachment; filename=NETRA_Relationships.csv"
+        )
+
+        return response
+
+    except Exception:
+        app.logger.exception("Relationship export failed")
+        return "Unable to export relationships.", 500
 
     finally:
         connection.close()
 
-    return Response(
-        "\ufeff" + csv_content,
-        mimetype="text/csv",
-        headers={
-            "Content-Disposition":
-            "attachment; filename=NETRA_Relationships.csv"
-        }
-    )
 
-
+# ==========================================
 # AI ANALYSIS
+# ==========================================
+
 @app.route("/ai-analysis")
 def ai_analysis():
+
     connection = get_connection()
 
     try:
@@ -749,89 +920,75 @@ def ai_analysis():
             analysis=analysis
         )
 
+    except Exception:
+        app.logger.exception("AI analysis failed")
+        return "Unable to perform AI analysis.", 500
+
     finally:
         connection.close()
-        # DATA IMPORT
-@app.route("/import", methods=["GET", "POST"])
-def import_data():
-    if request.method == "GET":
-        return render_template("import.html")
 
-    uploaded_file = request.files.get("file")
+
+# ==========================================
+# CSV VALIDATION HELPER
+# ==========================================
+
+def validate_csv_file(uploaded_file, connection):
 
     if not uploaded_file or not uploaded_file.filename:
-        flash("Please select a CSV file.", "error")
-        return redirect(url_for("import_data"))
+        return None, "Please select a CSV file."
 
     if not uploaded_file.filename.lower().endswith(".csv"):
-        flash("Only CSV files are accepted.", "error")
-        return redirect(url_for("import_data"))
+        return None, "Only CSV files are supported."
+
+    raw_data = uploaded_file.read()
+
+    if not raw_data:
+        return None, "The uploaded file is empty."
+
+    decoded_data = None
+
+    for encoding in ("utf-8-sig", "utf-16", "cp1252"):
+
+        try:
+            decoded_data = raw_data.decode(encoding)
+            break
+
+        except UnicodeDecodeError:
+            continue
+
+    if decoded_data is None:
+        return None, "Unable to read CSV file encoding."
+
+    decoded_data = decoded_data.lstrip("\ufeff")
+
+    sample = decoded_data[:4096]
 
     try:
-        raw_content = uploaded_file.stream.read()
+        dialect = csv.Sniffer().sniff(
+            sample,
+            delimiters=",;\t"
+        )
 
-        if not raw_content:
-            flash("The uploaded CSV file is empty.", "error")
-            return redirect(url_for("import_data"))
+    except csv.Error:
+        dialect = csv.excel
 
-        # Support common CSV encodings.
-        try:
-            content = raw_content.decode("utf-8-sig")
-        except UnicodeDecodeError:
-            try:
-                content = raw_content.decode("utf-16")
-            except UnicodeDecodeError:
-                content = raw_content.decode("cp1252")
-
-        # Remove BOM and ignore blank lines before the header.
-        content = content.lstrip("\ufeff")
-        lines = [
-            line for line in content.splitlines()
-            if line.strip()
-        ]
-
-        if not lines:
-            flash("The uploaded CSV file is empty.", "error")
-            return redirect(url_for("import_data"))
-
-        # Detect comma, semicolon, or tab separators.
-        sample = "\n".join(lines[:5])
-
-        try:
-            dialect = csv.Sniffer().sniff(
-                sample,
-                delimiters=",;\t"
-            )
-        except csv.Error:
-            dialect = csv.excel
-            dialect.delimiter = ","
-
+    try:
         reader = csv.DictReader(
-            io.StringIO("\n".join(lines)),
-            dialect=dialect
+            io.StringIO(decoded_data, newline=""),
+            dialect=dialect,
+            restkey="_extra",
+            restval=None,
+            strict=True
         )
 
         if not reader.fieldnames:
-            flash(
-                "The CSV header row could not be detected. "
-                "The first row must contain "
-                "display_name, entity_type, description.",
-                "error"
-            )
-            return redirect(url_for("import_data"))
+            return None, "CSV headers are missing."
 
-        # Normalize column names.
-        normalized_headers = [
-            (header or "").replace("\ufeff", "").strip().lower()
+        headers = [
+            header.strip().lower()
+            if header is not None else ""
             for header in reader.fieldnames
         ]
-
-        if len(normalized_headers) != len(set(normalized_headers)):
-            flash(
-                "The CSV contains duplicate column names.",
-                "error"
-            )
-            return redirect(url_for("import_data"))
 
         required_headers = {
             "display_name",
@@ -839,38 +996,43 @@ def import_data():
             "description"
         }
 
-        if not required_headers.issubset(set(normalized_headers)):
-            flash(
-                "Invalid CSV columns. Required columns are: "
-                "display_name, entity_type, description. "
-                "Detected columns: " + ", ".join(normalized_headers),
-                "error"
+        if "" in headers:
+            return None, "CSV contains an empty column name."
+
+        if len(headers) != len(set(headers)):
+            return None, "Duplicate CSV column names found."
+
+        if not required_headers.issubset(set(headers)):
+            return None, (
+                "CSV must contain display_name, entity_type "
+                "and description columns."
             )
-            return redirect(url_for("import_data"))
 
-        reader.fieldnames = normalized_headers
+        reader.fieldnames = headers
 
-        valid_records = []
-        seen_records = set()
+        valid_rows = []
+        invalid_count = 0
         duplicate_count = 0
+        seen_records = set()
 
-        for row_number, row in enumerate(reader, start=2):
+        maximum_rows = 5000
 
-            if None in row:
-                flash(
-                    f"CSV row {row_number} contains extra values. "
-                    "Check the commas in that row.",
-                    "error"
+        for row_number, row in enumerate(reader, start=1):
+
+            if row_number > maximum_rows:
+                return None, (
+                    "CSV exceeds the maximum limit of "
+                    "5000 data rows."
                 )
-                return redirect(url_for("import_data"))
 
-            if not any(
-                str(value or "").strip()
-                for value in row.values()
+            if (
+                "_extra" in row
+                or any(value is None for value in row.values())
             ):
+                invalid_count += 1
                 continue
 
-            name = (
+            display_name = (
                 row.get("display_name") or ""
             ).strip()
 
@@ -882,33 +1044,20 @@ def import_data():
                 row.get("description") or ""
             ).strip()
 
-            if not name:
-                flash(
-                    f"Missing entity name in CSV row {row_number}.",
-                    "error"
+            if (
+                not display_name
+                or entity_type not in (
+                    "Individual",
+                    "Organization"
                 )
-                return redirect(url_for("import_data"))
-
-            if entity_type not in [
-                "Individual",
-                "Organization"
-            ]:
-                flash(
-                    f"Invalid entity type in CSV row {row_number}. "
-                    "Use Individual or Organization.",
-                    "error"
-                )
-                return redirect(url_for("import_data"))
-
-            if len(name) > 100 or len(description) > 1000:
-                flash(
-                    f"Text exceeds the allowed length in CSV row {row_number}.",
-                    "error"
-                )
-                return redirect(url_for("import_data"))
+                or len(display_name) > 100
+                or len(description) > 1000
+            ):
+                invalid_count += 1
+                continue
 
             record_key = (
-                name.casefold(),
+                display_name.casefold(),
                 entity_type.casefold()
             )
 
@@ -918,127 +1067,187 @@ def import_data():
 
             seen_records.add(record_key)
 
-            valid_records.append((
-                name,
-                entity_type,
-                description
-            ))
+            existing = connection.execute("""
+                SELECT entity_id
+                FROM entities
+                WHERE LOWER(display_name) = LOWER(?)
+                AND LOWER(entity_type) = LOWER(?)
+            """, (
+                display_name,
+                entity_type
+            )).fetchone()
 
-        if not valid_records:
-            flash(
-                "No new valid records were found in the CSV file.",
-                "warning"
-            )
+            if existing:
+                duplicate_count += 1
+                continue
+
+            valid_rows.append({
+                "display_name": display_name,
+                "entity_type": entity_type,
+                "description": description
+            })
+
+        return {
+            "valid_rows": valid_rows,
+            "valid_count": len(valid_rows),
+            "invalid_count": invalid_count,
+            "duplicate_count": duplicate_count
+        }, None
+
+    except csv.Error:
+        return None, "Invalid or malformed CSV file."
+
+
+# ==========================================
+# DATA IMPORT
+# ==========================================
+
+@app.route("/import", methods=["GET", "POST"])
+def import_data():
+
+    if request.method == "GET":
+        return render_template("import.html")
+
+    connection = get_connection()
+
+    try:
+        action = request.form.get("action", "validate")
+
+        if action not in ("validate", "import"):
+            flash("Invalid import action.", "error")
             return redirect(url_for("import_data"))
 
-        connection = get_connection()
+        uploaded_file = request.files.get("file")
 
-        try:
-            imported_count = 0
+        result, error = validate_csv_file(
+            uploaded_file,
+            connection
+        )
 
-            for record in valid_records:
+        if error:
+            flash(error, "error")
+            return redirect(url_for("import_data"))
 
-                existing = connection.execute(
-                    """
-                    SELECT entity_id
-                    FROM entities
-                    WHERE lower(display_name) = lower(?)
-                    AND lower(entity_type) = lower(?)
-                    """,
-                    (record[0], record[1])
-                ).fetchone()
+        # VALIDATE ONLY - NO DATABASE CHANGES
 
-                if existing:
-                    duplicate_count += 1
-                    continue
+        if action == "validate":
 
-                connection.execute(
-                    """
-                    INSERT INTO entities
-                    (display_name, entity_type, description, is_synthetic)
-                    VALUES (?, ?, ?, 1)
-                    """,
-                    record
+            validation_summary = {
+                "valid_count": result["valid_count"],
+                "invalid_count": result["invalid_count"],
+                "duplicate_count": result["duplicate_count"]
+            }
+
+            return render_template(
+                "import.html",
+                validation=validation_summary
+            )
+
+        # IMPORT VALID RECORDS
+
+        inserted_count = 0
+
+        for row in result["valid_rows"]:
+
+            connection.execute("""
+                INSERT INTO entities (
+                    display_name,
+                    entity_type,
+                    description,
+                    is_synthetic
                 )
+                VALUES (?, ?, ?, 1)
+            """, (
+                row["display_name"],
+                row["entity_type"],
+                row["description"]
+            ))
 
-                imported_count += 1
+            inserted_count += 1
 
-            connection.commit()
-
-        except Exception:
-            connection.rollback()
-            raise
-
-        finally:
-            connection.close()
+        connection.commit()
 
         flash(
-            f"Import completed! {imported_count} records imported "
-            f"and {duplicate_count} duplicate records skipped.",
+            f"Import completed. Added: {inserted_count}. "
+            f"Invalid: {result['invalid_count']}. "
+            f"Duplicates skipped: {result['duplicate_count']}.",
             "success"
         )
 
-        return redirect(url_for("import_data"))
-
-    except (UnicodeDecodeError, csv.Error):
-        flash(
-            "Unable to read this CSV file. Please save it as a standard "
-            "CSV UTF-8 (Comma delimited) file and try again.",
-            "error"
-        )
-        return redirect(url_for("import_data"))
+        return redirect(url_for("entities"))
 
     except Exception:
+
+        connection.rollback()
+
         app.logger.exception("CSV import failed")
 
         flash(
-            "An unexpected error occurred during import.",
+            "Import failed. Please check your CSV file.",
             "error"
         )
 
         return redirect(url_for("import_data"))
 
+    finally:
+        connection.close()
 
-# FILE SIZE ERROR
+
+# ==========================================
+# FILE SIZE ERROR HANDLER
+# ==========================================
+
 @app.errorhandler(413)
 def file_too_large(error):
+
     flash(
-        "The uploaded file is too large. Maximum allowed size is 5 MB.",
+        "File is too large. Maximum allowed size is 5 MB.",
         "error"
     )
 
     return redirect(url_for("import_data"))
 
 
+# ==========================================
 # DELETE ENTITY
-@app.route("/entities/delete/<int:entity_id>", methods=["POST"])
+# ==========================================
+
+@app.route(
+    "/entities/delete/<int:entity_id>",
+    methods=["POST"]
+)
 def delete_entity(entity_id):
+
     connection = get_connection()
 
     try:
-        entity = connection.execute("""
+        existing = connection.execute("""
             SELECT entity_id
             FROM entities
             WHERE entity_id = ?
         """, (entity_id,)).fetchone()
 
-        if entity is None:
-            return "Entity not found.", 404
+        if not existing:
+            flash("Entity not found.", "error")
+            return redirect(url_for("entities"))
 
-        relationship = connection.execute("""
+        linked_relationship = connection.execute("""
             SELECT relationship_id
             FROM relationships
             WHERE source_entity_id = ?
             OR target_entity_id = ?
             LIMIT 1
-        """, (entity_id, entity_id)).fetchone()
+        """, (
+            entity_id,
+            entity_id
+        )).fetchone()
 
-        if relationship:
-            return (
-                "This entity cannot be deleted because it is "
-                "connected to an existing relationship. "
-                "Remove or update the relationship first."
-            ), 400
+        if linked_relationship:
+            flash(
+                "Cannot delete this entity because it has linked relationships.",
+                "error"
+            )
+            return redirect(url_for("entities"))
 
         connection.execute("""
             DELETE FROM entities
@@ -1047,17 +1256,25 @@ def delete_entity(entity_id):
 
         connection.commit()
 
-        return redirect(url_for("entities"))
+        flash("Entity deleted successfully.", "success")
 
     except Exception:
+
         connection.rollback()
-        app.logger.exception("Unable to delete entity")
-        return "Unable to delete entity.", 500
+
+        app.logger.exception("Entity deletion failed")
+
+        flash("Unable to delete entity.", "error")
 
     finally:
         connection.close()
 
+    return redirect(url_for("entities"))
 
-# APPLICATION START
+
+# ==========================================
+# RUN APPLICATION
+# ==========================================
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)

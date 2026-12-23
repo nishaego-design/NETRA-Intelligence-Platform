@@ -4,9 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Analytics Dashboard | NETRA</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 
     <style>
@@ -117,6 +120,13 @@
             height: 350px;
         }
 
+        .chart-message {
+            display: none;
+            padding: 25px;
+            text-align: center;
+            color: #9baac1;
+        }
+
         .insight-card {
             margin-top: 22px;
             padding: 22px;
@@ -208,6 +218,8 @@
 
 <div class="dashboard">
 
+    <!-- SIDEBAR -->
+
     <aside class="sidebar">
 
         <div class="brand">
@@ -240,6 +252,8 @@
 
     </aside>
 
+    <!-- MAIN CONTENT -->
+
     <main class="main-content">
 
         <header class="topbar">
@@ -256,11 +270,15 @@
 
         <section class="analytics-content">
 
+            <!-- PAGE HEADER -->
+
             <div class="page-heading">
                 <div>
                     <p class="eyebrow">DATA INTELLIGENCE</p>
                     <h1>Analytics Dashboard</h1>
-                    <p>Statistical overview of NETRA's recorded demonstration data.</p>
+                    <p>
+                        Statistical overview of NETRA's recorded demonstration data.
+                    </p>
                 </div>
 
                 <span class="demo-tag">DEMO ENVIRONMENT</span>
@@ -302,25 +320,37 @@
 
                 <div class="chart-card">
                     <h2>Entity Distribution</h2>
+
                     <p class="chart-subtitle">
                         Breakdown of recorded entity categories
                     </p>
 
                     <div id="entityChart" class="chart"></div>
+
+                    <div id="entityChartMessage"
+                         class="chart-message">
+                        No entity data available.
+                    </div>
                 </div>
 
                 <div class="chart-card">
                     <h2>Relationship Types</h2>
+
                     <p class="chart-subtitle">
                         Distribution of recorded relationship categories
                     </p>
 
                     <div id="relationshipChart" class="chart"></div>
+
+                    <div id="relationshipChartMessage"
+                         class="chart-message">
+                        No relationship data available.
+                    </div>
                 </div>
 
             </div>
 
-            <!-- INSIGHTS -->
+            <!-- DATASET OVERVIEW -->
 
             <section class="insight-card">
 
@@ -330,17 +360,19 @@
 
                     <div class="insight-item">
                         <span>Entity Categories</span>
-                        <strong>2</strong>
+                        <strong id="entityCategoryCount">0</strong>
                     </div>
 
                     <div class="insight-item">
-                        <span>Average Connections per Entity</span>
+                        <span>Average Recorded Relationships per Entity</span>
                         <strong id="averageConnections">0</strong>
                     </div>
 
                 </div>
 
             </section>
+
+            <!-- DISCLAIMER -->
 
             <div class="note">
                 <strong>Important Information:</strong>
@@ -352,6 +384,8 @@
 
         </section>
 
+        <!-- FOOTER -->
+
         <footer>
             <span>NETRA INTELLIGENCE PLATFORM © 2026</span>
             <span>Fictional demonstration data only</span>
@@ -361,109 +395,228 @@
 
 </div>
 
+<!-- FLASK DATA -->
+
+<div
+    id="analyticsData"
+    hidden
+    data-entity-labels='{{ entity_labels | tojson | forceescape }}'
+    data-entity-values='{{ entity_values | tojson | forceescape }}'
+    data-relationship-labels='{{ relationship_labels | tojson | forceescape }}'
+    data-relationship-values='{{ relationship_values | tojson | forceescape }}'
+    data-entity-count="{{ entity_count }}"
+    data-relationship-count="{{ relationship_count }}">
+</div>
+
+<!-- JAVASCRIPT -->
+
 <script>
 
-    const entityLabels = {{ entity_labels | tojson }};
-    const entityValues = {{ entity_values | tojson }};
+"use strict";
 
-    const relationshipLabels = {{ relationship_labels | tojson }};
-    const relationshipValues = {{ relationship_values | tojson }};
+// Read data supplied by Flask.
 
-    const entityCount = Number({{ entity_count | tojson }}) || 0;
-    const relationshipCount = Number({{ relationship_count | tojson }}) || 0;
+const analyticsData = document.getElementById("analyticsData");
 
-    const average = entityCount > 0
-        ? (relationshipCount / entityCount).toFixed(2)
-        : "0";
+const entityLabels = JSON.parse(
+    analyticsData.dataset.entityLabels
+);
 
-    document.getElementById("averageConnections").textContent = average;
+const entityValues = JSON.parse(
+    analyticsData.dataset.entityValues
+);
 
-    const commonLayout = {
-        paper_bgcolor: "#151d2d",
-        plot_bgcolor: "#151d2d",
-        font: {
-            color: "#e2e8f0",
-            family: "Arial"
-        },
-        margin: {
-            t: 25,
-            b: 45,
-            l: 45,
-            r: 20
-        },
-        autosize: true
-    };
+const relationshipLabels = JSON.parse(
+    analyticsData.dataset.relationshipLabels
+);
 
-    const entityChartData = [{
-        labels: entityLabels,
-        values: entityValues,
-        type: "pie",
-        hole: 0.58,
-        textinfo: "label+percent",
-        hovertemplate:
-            "<b>%{label}</b><br>Records: %{value}<br>Share: %{percent}<extra></extra>",
-        marker: {
-            line: {
-                color: "#151d2d",
-                width: 3
+const relationshipValues = JSON.parse(
+    analyticsData.dataset.relationshipValues
+);
+
+const entityCount = Number(
+    analyticsData.dataset.entityCount
+) || 0;
+
+const relationshipCount = Number(
+    analyticsData.dataset.relationshipCount
+) || 0;
+
+
+// DATASET OVERVIEW
+
+const average = entityCount > 0
+    ? (relationshipCount / entityCount).toFixed(2)
+    : "0.00";
+
+document.getElementById("averageConnections").textContent = average;
+
+document.getElementById("entityCategoryCount").textContent =
+    entityLabels.length;
+
+
+// COMMON CHART SETTINGS
+
+const commonLayout = {
+    paper_bgcolor: "#151d2d",
+    plot_bgcolor: "#151d2d",
+
+    font: {
+        color: "#e2e8f0",
+        family: "Arial"
+    },
+
+    margin: {
+        t: 25,
+        b: 45,
+        l: 45,
+        r: 20
+    },
+
+    autosize: true
+};
+
+
+// DISPLAY CHARTS
+
+function displayCharts() {
+
+    // Check whether Plotly loaded.
+
+    if (typeof Plotly === "undefined") {
+
+        document.getElementById("entityChartMessage").textContent =
+            "Chart library could not load. Check your internet connection.";
+
+        document.getElementById("relationshipChartMessage").textContent =
+            "Chart library could not load. Check your internet connection.";
+
+        document.getElementById("entityChartMessage").style.display = "block";
+        document.getElementById("relationshipChartMessage").style.display = "block";
+
+        return;
+    }
+
+
+    // ENTITY DISTRIBUTION CHART
+
+    if (entityLabels.length > 0 && entityValues.length > 0) {
+
+        const entityChartData = [{
+
+            labels: entityLabels,
+            values: entityValues,
+
+            type: "pie",
+            hole: 0.58,
+
+            textinfo: "label+percent",
+
+            hovertemplate:
+                "<b>%{label}</b><br>Records: %{value}<br>Share: %{percent}<extra></extra>",
+
+            marker: {
+                line: {
+                    color: "#151d2d",
+                    width: 3
+                }
             }
-        }
-    }];
 
-    Plotly.newPlot(
-        "entityChart",
-        entityChartData,
-        {
-            ...commonLayout,
-            showlegend: true,
-            legend: {
-                orientation: "h",
-                y: -0.15
-            }
-        },
-        {
-            responsive: true,
-            displayModeBar: false
-        }
-    );
+        }];
 
-    const relationshipChartData = [{
-        x: relationshipLabels,
-        y: relationshipValues,
-        type: "bar",
-        marker: {
-            color: "#38bdf8",
-            line: {
-                color: "#7dd3fc",
-                width: 1
-            }
-        },
-        hovertemplate:
-            "<b>%{x}</b><br>Records: %{y}<extra></extra>"
-    }];
+        Plotly.newPlot(
+            "entityChart",
+            entityChartData,
+            {
+                ...commonLayout,
 
-    Plotly.newPlot(
-        "relationshipChart",
-        relationshipChartData,
-        {
-            ...commonLayout,
-            xaxis: {
-                tickangle: -20,
-                gridcolor: "#26334a"
+                showlegend: true,
+
+                legend: {
+                    orientation: "h",
+                    y: -0.15
+                }
             },
-            yaxis: {
-                title: "Number of Records",
-                gridcolor: "#26334a",
-                rangemode: "tozero",
-                dtick: 1
+            {
+                responsive: true,
+                displayModeBar: false
+            }
+        );
+
+    } else {
+
+        document.getElementById("entityChart").style.display = "none";
+
+        document.getElementById("entityChartMessage").style.display = "block";
+
+    }
+
+
+    // RELATIONSHIP DISTRIBUTION CHART
+
+    if (relationshipLabels.length > 0 && relationshipValues.length > 0) {
+
+        const relationshipChartData = [{
+
+            x: relationshipLabels,
+            y: relationshipValues,
+
+            type: "bar",
+
+            marker: {
+                color: "#38bdf8",
+
+                line: {
+                    color: "#7dd3fc",
+                    width: 1
+                }
             },
-            showlegend: false
-        },
-        {
-            responsive: true,
-            displayModeBar: false
-        }
-    );
+
+            hovertemplate:
+                "<b>%{x}</b><br>Records: %{y}<extra></extra>"
+
+        }];
+
+        Plotly.newPlot(
+            "relationshipChart",
+            relationshipChartData,
+            {
+                ...commonLayout,
+
+                xaxis: {
+                    tickangle: -20,
+                    gridcolor: "#26334a"
+                },
+
+                yaxis: {
+                    title: "Number of Records",
+                    gridcolor: "#26334a",
+                    rangemode: "tozero",
+                    dtick: 1
+                },
+
+                showlegend: false
+            },
+            {
+                responsive: true,
+                displayModeBar: false
+            }
+        );
+
+    } else {
+
+        document.getElementById("relationshipChart").style.display = "none";
+
+        document.getElementById("relationshipChartMessage").style.display = "block";
+
+    }
+
+}
+
+
+// START CHART RENDERING
+
+displayCharts();
 
 </script>
 
